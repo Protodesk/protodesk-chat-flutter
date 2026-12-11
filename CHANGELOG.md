@@ -1,3 +1,7 @@
+## 0.1.6
+
+- Show image attachments inline as thumbnails in the conversation; tap one to see it full size. Other files keep the download chip.
+
 ## 0.1.5
 
 - Support Flutter 3.38.1 and Dart 3.10.0 or later in the Dart 3.x series.

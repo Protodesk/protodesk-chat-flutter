@@ -396,7 +396,31 @@ class _ChatScreenState extends State<ChatMessenger>
   void Function()? _closePreview;
   String? _attachmentSendId;
   final _uploads = <ChatAttachmentUpload>[];
+  // Ready image attachments render inline. Downloads run one at a time (the
+  // client allows a few transfers, shared with uploads) and stay cached for
+  // this screen until the session's attachments are cleared.
+  static const _thumbnailWidth = 220.0;
+  final _thumbnails = <String, Future<Uint8List?>>{};
+  Future<void> _thumbnailQueue = Future.value();
+
+  Future<Uint8List?> _thumbnail(ChatAttachment attachment) =>
+      _thumbnails.putIfAbsent(attachment.id, () {
+        final epoch = _epoch;
+        final result = _thumbnailQueue.then((_) async {
+          if (!mounted || epoch != _epoch) return null;
+          try {
+            return await widget.client.attachments.download(attachment);
+          } catch (_) {
+            return null;
+          }
+        });
+        _thumbnailQueue = result.then((_) {});
+        return result;
+      });
+
   void _clearAttachments({bool discard = false}) {
+    _thumbnails.clear();
+    _thumbnailQueue = Future.value();
     _closePreview?.call();
     _closePreview = null;
     _attachmentSendId = null;
@@ -1092,12 +1116,13 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  Future<void> _preview(ChatAttachment attachment) async {
+  Future<void> _preview(ChatAttachment attachment, {Uint8List? known}) async {
     if (_previewing) return;
     _previewing = true;
     final epoch = _epoch;
     try {
-      final bytes = await widget.client.attachments.download(attachment);
+      final bytes =
+          known ?? await widget.client.attachments.download(attachment);
       if (!mounted || epoch != _epoch) return;
       if (attachment.contentType.startsWith('image/')) {
         // A scoped dialog is closed on identity change, so decoded pixels do not
@@ -1196,9 +1221,9 @@ class _ChatScreenState extends State<ChatMessenger>
     }
   }
 
-  String _time(DateTime value) =>
-      MaterialLocalizations.of(context)
-          .formatTimeOfDay(TimeOfDay.fromDateTime(value.toLocal()));
+  String _time(DateTime value) => MaterialLocalizations.of(
+    context,
+  ).formatTimeOfDay(TimeOfDay.fromDateTime(value.toLocal()));
 
   Widget _messageTile(ChatMessage message) {
     final pending = widget.client.sendQueue.messages
@@ -1298,14 +1323,99 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  Widget _attachmentChip(ChatAttachment attachment, {required bool customer}) {
+  Widget _attachmentChip(ChatAttachment attachment, {required bool customer}) =>
+      attachment.contentType.startsWith('image/') &&
+          attachment.status == 'ready'
+      ? _imageAttachment(attachment, customer: customer)
+      : _fileChip(attachment, customer: customer);
+
+  Widget _imageAttachment(ChatAttachment attachment, {required bool customer}) {
+    final scheme = _theme.colorScheme;
+    final radius = BorderRadius.circular(10);
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: FutureBuilder<Uint8List?>(
+        future: _thumbnail(attachment),
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          if (snapshot.connectionState == ConnectionState.done &&
+              bytes == null) {
+            return _fileChip(attachment, customer: customer, padded: false);
+          }
+          // Same size while downloading and decoding, so the bubble keeps its
+          // place and stays tappable.
+          Widget placeholder() => Container(
+            key: ValueKey('attachment-loading-${attachment.id}'),
+            width: _thumbnailWidth,
+            height: 160,
+            decoration: BoxDecoration(
+              color: customer
+                  ? scheme.onPrimary.withValues(alpha: .12)
+                  : scheme.surfaceContainerLow,
+              borderRadius: radius,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.image_outlined,
+              color: (customer ? scheme.onPrimary : scheme.onSurfaceVariant)
+                  .withValues(alpha: .6),
+            ),
+          );
+          final Widget image;
+          if (bytes == null) {
+            image = placeholder();
+          } else {
+            image = ClipRRect(
+              key: ValueKey('attachment-image-${attachment.id}'),
+              borderRadius: radius,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: _thumbnailWidth,
+                  maxHeight: 280,
+                ),
+                child: _AttachmentImage(
+                  bytes: bytes,
+                  cacheWidth: (_thumbnailWidth * ratio).round(),
+                  semanticLabel: attachment.filename,
+                  errorBuilder: (_, _, _) =>
+                      _fileChip(attachment, customer: customer, padded: false),
+                  frameBuilder: (_, child, frame, synchronous) =>
+                      synchronous || frame != null ? child : placeholder(),
+                ),
+              ),
+            );
+          }
+          return Semantics(
+            button: true,
+            label: _strings.format(ChatText.attachment, {
+              'name': attachment.filename,
+              'size': _strings.number(attachment.sizeBytes),
+            }),
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _preview(attachment, known: bytes),
+              child: image,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _fileChip(
+    ChatAttachment attachment, {
+    required bool customer,
+    bool padded = true,
+  }) {
     final scheme = _theme.colorScheme;
     final foreground = customer ? scheme.onPrimary : scheme.onSurface;
     final enabled =
         attachment.contentType.startsWith('image/') ||
         widget.onOpenAttachment != null;
     return Padding(
-      padding: const EdgeInsets.only(top: 7),
+      padding: EdgeInsets.only(top: padded ? 7 : 0),
       child: SizedBox(
         width: double.infinity,
         child: TextButton(
@@ -2432,8 +2542,10 @@ class _AttachmentImage extends StatefulWidget {
     this.width,
     this.height,
     this.semanticLabel,
+    this.frameBuilder,
   });
   final String? semanticLabel;
+  final ImageFrameBuilder? frameBuilder;
   final Uint8List bytes;
   final int cacheWidth;
   final double? width, height;
@@ -2481,6 +2593,7 @@ class _AttachmentImageState extends State<_AttachmentImage> {
     width: widget.width,
     height: widget.height,
     errorBuilder: widget.errorBuilder,
+    frameBuilder: widget.frameBuilder,
   );
 }
 

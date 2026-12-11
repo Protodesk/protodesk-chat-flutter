@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,6 +133,75 @@ void main() {
       isEmpty,
     );
     expect(find.text('note.txt'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await client.dispose();
+  });
+  testWidgets('a ready image shows inline and opens without a second download', (
+    tester,
+  ) async {
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    final transport = FakeTransport();
+    var downloads = 0;
+    final attachment = {
+      ...fixtures.readyAttachment(),
+      'contentType': 'image/png',
+      'filename': 'photo.png',
+      'sizeBytes': png.length,
+    };
+    transport.handler = (call) async {
+      if (call.uri.path.endsWith('/download')) {
+        downloads++;
+        return ChatResponse(200, fixtures.capability());
+      }
+      if (call.method == 'GET' && call.uri.path.endsWith('/messages')) {
+        return ChatResponse(200, {
+          'data': [
+            {
+              ...message(),
+              'attachments': [attachment],
+            },
+          ],
+          'hasMore': false,
+        });
+      }
+      return transport.respond(call);
+    };
+    final client = await initializeChat(
+      ChatClientOptions(
+        publicChatAppId: appId,
+        baseUrl: Uri.parse('https://api.example.test'),
+        transport: transport,
+        attachmentTransport: _PngTransport(png),
+        attachmentStorageOrigins: {Uri.parse('https://storage.example.test')},
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          initialSection: ChatMessengerSection.messages,
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    transport.sockets.single.emit('realtime.ready', {'cursor': 'boundary'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conv_test')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('attachment-image-att_1')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('photo.png ·'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('attachment-image-att_1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(downloads, 1);
+    await client.logout();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('attachment-image-att_1')), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
   });
@@ -267,4 +338,15 @@ void main() {
       await client.dispose();
     },
   );
+}
+
+class _PngTransport extends fixtures.BinaryTransport {
+  _PngTransport(this.png);
+  final Uint8List png;
+  @override
+  Future<Uint8List> download(
+    Uri url,
+    int maxBytes,
+    ChatTransferCancellation cancel,
+  ) async => png;
 }
