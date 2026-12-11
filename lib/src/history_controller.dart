@@ -73,9 +73,18 @@ final class ChatHistoryController {
   /// Newest first, matching the backend's createdAt/id descending keyset order.
   List<ChatMessage> get messages {
     if (conversationId == null) return const [];
-    final canonical = (_page['data'] as List)
+    // Newest first by server time, whichever path (page load, replay, live
+    // event or send confirmation) put each row here. Stable: rows with the
+    // same time keep the page's order.
+    final rows = (_page['data'] as List)
         .map((v) => ChatMessage.fromJson(v))
         .toList();
+    final position = {for (var i = 0; i < rows.length; i++) rows[i]: i};
+    final canonical = rows
+      ..sort((a, b) {
+        final time = b.createdAt.compareTo(a.createdAt);
+        return time != 0 ? time : position[a]!.compareTo(position[b]!);
+      });
     final confirmed = canonical.map((v) => v.clientMessageId).toSet();
     final pending = client.sendQueue.messages.where(
       (p) =>
@@ -323,7 +332,8 @@ final class ChatHistoryController {
 DateTime _version(Map row) =>
     DateTime.parse((row['updatedAt'] ?? row['createdAt']) as String);
 int _order(Map a, Map b) {
-  final time = DateTime.parse(b['createdAt'] as String)
-      .compareTo(DateTime.parse(a['createdAt'] as String));
+  final time = DateTime.parse(
+    b['createdAt'] as String,
+  ).compareTo(DateTime.parse(a['createdAt'] as String));
   return time != 0 ? time : (b['id'] as String).compareTo(a['id'] as String);
 }

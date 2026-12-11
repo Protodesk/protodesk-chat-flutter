@@ -1242,3 +1242,103 @@ class _StartButton extends StatelessWidget {
     );
   }
 }
+
+/// A team or system message with the website widget's safe inline markdown:
+/// bold, italic, code and https links. The customer's own text stays literal.
+class _MessageText extends StatefulWidget {
+  const _MessageText({
+    required this.text,
+    required this.senderLabel,
+    required this.style,
+    this.onOpenLink,
+  });
+  final String text;
+  final String senderLabel;
+  final TextStyle? style;
+  final Future<void> Function(Uri url)? onOpenLink;
+
+  @override
+  State<_MessageText> createState() => _MessageTextState();
+}
+
+class _MessageTextState extends State<_MessageText> {
+  final _recognizers = <TapGestureRecognizer>[];
+
+  void _disposeRecognizers() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _disposeRecognizers();
+    final theme = Theme.of(context);
+    final link = ChatBrandColors.resolve(theme).foreground;
+    final content = parseHelpInline(widget.text);
+    final plain = content
+        .map(
+          (item) => switch (item) {
+            ChatHelpText(:final value) ||
+            ChatHelpInlineCode(:final value) ||
+            ChatHelpStrong(:final value) ||
+            ChatHelpEmphasis(:final value) => value,
+            ChatHelpLink(:final label) => label,
+            ChatHelpImage(:final alt) => alt,
+          },
+        )
+        .join();
+    return Text.rich(
+      TextSpan(
+        style: widget.style,
+        children: [
+          for (final item in content)
+            switch (item) {
+              ChatHelpText(:final value) => TextSpan(text: value),
+              ChatHelpStrong(:final value) => TextSpan(
+                text: value,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              ChatHelpEmphasis(:final value) => TextSpan(
+                text: value,
+                style: const TextStyle(fontStyle: FontStyle.italic),
+              ),
+              ChatHelpInlineCode(:final value) => TextSpan(
+                text: value,
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: (widget.style?.fontSize ?? 14) * 0.92,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+              ChatHelpLink(:final label, :final url) => TextSpan(
+                text: label,
+                style: TextStyle(
+                  color: link,
+                  decoration: TextDecoration.underline,
+                  decorationColor: link,
+                ),
+                recognizer: widget.onOpenLink == null
+                    ? null
+                    : (TapGestureRecognizer()
+                            ..onTap = () => unawaited(
+                              widget.onOpenLink!(url).catchError((Object _) {}),
+                            ))
+                          .also(_recognizers.add),
+              ),
+              // Images belong in attachments; a message shows the alt text.
+              ChatHelpImage(:final alt) => TextSpan(text: alt),
+            },
+        ],
+      ),
+      semanticsLabel: '${widget.senderLabel}: $plain',
+    );
+  }
+}

@@ -1,3 +1,8 @@
+## 0.1.7
+
+- Team and automated replies render the website widget's inline markdown: bold, italic, code and https links. The customer's own text stays as typed.
+- Messages always show in time order, including a reply that arrived while the messenger was closed, so "Message received" no longer sits below an answer.
+
 ## 0.1.6
 
 - Show image attachments inline as thumbnails in the conversation; tap one to see it full size. Other files keep the download chip.

@@ -1302,7 +1302,7 @@ class _ChatScreenState extends State<ChatMessenger>
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (message.text.isNotEmpty)
+            if (message.text.isNotEmpty && kind == _BubbleKind.customer)
               Text(
                 message.text,
                 semanticsLabel:
@@ -1311,6 +1311,16 @@ class _ChatScreenState extends State<ChatMessenger>
                   color: foreground,
                   height: 1.48,
                 ),
+              )
+            else if (message.text.isNotEmpty)
+              _MessageText(
+                text: message.text,
+                senderLabel: _strings.sender(message.sender),
+                style: _theme.textTheme.bodyMedium?.copyWith(
+                  color: foreground,
+                  height: 1.48,
+                ),
+                onOpenLink: widget.onOpenLink,
               ),
             for (final attachment in message.attachments)
               _attachmentChip(
