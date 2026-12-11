@@ -1240,7 +1240,7 @@ class _ChatScreenState extends State<ChatMessenger>
     };
     final scheme = _theme.colorScheme;
     final foreground = switch (kind) {
-      _BubbleKind.customer => scheme.onPrimary,
+      _BubbleKind.customer => ChatBrandColors.customerBubbleOf(_theme).$2,
       _BubbleKind.system => scheme.onSurfaceVariant,
       _BubbleKind.agent => scheme.onSurface,
     };
@@ -1331,6 +1331,7 @@ class _ChatScreenState extends State<ChatMessenger>
 
   Widget _imageAttachment(ChatAttachment attachment, {required bool customer}) {
     final scheme = _theme.colorScheme;
+    final onCustomer = ChatBrandColors.customerBubbleOf(_theme).$2;
     final radius = BorderRadius.circular(10);
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return Padding(
@@ -1351,14 +1352,14 @@ class _ChatScreenState extends State<ChatMessenger>
             height: 160,
             decoration: BoxDecoration(
               color: customer
-                  ? scheme.onPrimary.withValues(alpha: .12)
+                  ? onCustomer.withValues(alpha: .12)
                   : scheme.surfaceContainerLow,
               borderRadius: radius,
             ),
             alignment: Alignment.center,
             child: Icon(
               Icons.image_outlined,
-              color: (customer ? scheme.onPrimary : scheme.onSurfaceVariant)
+              color: (customer ? onCustomer : scheme.onSurfaceVariant)
                   .withValues(alpha: .6),
             ),
           );
@@ -1410,7 +1411,9 @@ class _ChatScreenState extends State<ChatMessenger>
     bool padded = true,
   }) {
     final scheme = _theme.colorScheme;
-    final foreground = customer ? scheme.onPrimary : scheme.onSurface;
+    final foreground = customer
+        ? ChatBrandColors.customerBubbleOf(_theme).$2
+        : scheme.onSurface;
     final enabled =
         attachment.contentType.startsWith('image/') ||
         widget.onOpenAttachment != null;

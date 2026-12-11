@@ -1,6 +1,7 @@
 ## 0.1.6
 
 - Show image attachments inline as thumbnails in the conversation; tap one to see it full size. Other files keep the download chip.
+- `ChatBrandColors.customerBubble` and `onCustomerBubble` let the customer's own bubbles use a softer colour than the brand buttons.
 
 ## 0.1.5
 

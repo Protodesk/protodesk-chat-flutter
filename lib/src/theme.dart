@@ -501,8 +501,12 @@ double _contrast(Color a, Color b) {
 /// `accentInk`/`accentLight`.
 @immutable
 class ChatBrandColors extends ThemeExtension<ChatBrandColors> {
-  const ChatBrandColors({required this.foreground, Color? borderStrong})
-    : borderStrong = borderStrong ?? const Color(0x1f000000);
+  const ChatBrandColors({
+    required this.foreground,
+    Color? borderStrong,
+    this.customerBubble,
+    this.onCustomerBubble,
+  }) : borderStrong = borderStrong ?? const Color(0x1f000000);
 
   /// Derives a readable foreground for [brand] on [surface].
   factory ChatBrandColors.readable(Color brand, Color surface, bool dark) {
@@ -519,6 +523,22 @@ class ChatBrandColors extends ThemeExtension<ChatBrandColors> {
   /// The mobile app's stronger hairline, for surfaces such as the composer.
   final Color borderStrong;
 
+  /// The customer's own message bubbles, when they should be softer than
+  /// the brand colour on buttons. Null uses `colorScheme.primary`.
+  final Color? customerBubble;
+
+  /// Text on [customerBubble]. Null uses `colorScheme.onPrimary`.
+  final Color? onCustomerBubble;
+
+  /// The customer bubble's fill and text for [theme].
+  static (Color, Color) customerBubbleOf(ThemeData theme) {
+    final brand = theme.extension<ChatBrandColors>();
+    return (
+      brand?.customerBubble ?? theme.colorScheme.primary,
+      brand?.onCustomerBubble ?? theme.colorScheme.onPrimary,
+    );
+  }
+
   /// The theme's brand colours; host themes without them fall back to
   /// Material's `primary`, which already meets text contrast.
   static ChatBrandColors resolve(ThemeData theme) =>
@@ -529,11 +549,17 @@ class ChatBrandColors extends ThemeExtension<ChatBrandColors> {
       );
 
   @override
-  ChatBrandColors copyWith({Color? foreground, Color? borderStrong}) =>
-      ChatBrandColors(
-        foreground: foreground ?? this.foreground,
-        borderStrong: borderStrong ?? this.borderStrong,
-      );
+  ChatBrandColors copyWith({
+    Color? foreground,
+    Color? borderStrong,
+    Color? customerBubble,
+    Color? onCustomerBubble,
+  }) => ChatBrandColors(
+    foreground: foreground ?? this.foreground,
+    borderStrong: borderStrong ?? this.borderStrong,
+    customerBubble: customerBubble ?? this.customerBubble,
+    onCustomerBubble: onCustomerBubble ?? this.onCustomerBubble,
+  );
 
   @override
   ChatBrandColors lerp(ChatBrandColors? other, double t) => other == null
@@ -541,5 +567,11 @@ class ChatBrandColors extends ThemeExtension<ChatBrandColors> {
       : ChatBrandColors(
           foreground: Color.lerp(foreground, other.foreground, t)!,
           borderStrong: Color.lerp(borderStrong, other.borderStrong, t),
+          customerBubble: Color.lerp(customerBubble, other.customerBubble, t),
+          onCustomerBubble: Color.lerp(
+            onCustomerBubble,
+            other.onCustomerBubble,
+            t,
+          ),
         );
 }

@@ -439,8 +439,9 @@ class _MessageBubble extends StatelessWidget {
     final scheme = theme.colorScheme;
     final customer = kind == _BubbleKind.customer;
     final system = kind == _BubbleKind.system;
+    final (customerFill, onCustomer) = ChatBrandColors.customerBubbleOf(theme);
     final foreground = customer
-        ? scheme.onPrimary
+        ? onCustomer
         : system
         ? scheme.onSurfaceVariant
         : scheme.onSurface;
@@ -451,7 +452,7 @@ class _MessageBubble extends StatelessWidget {
       decoration: system
           ? null
           : BoxDecoration(
-              color: customer ? scheme.primary : scheme.surfaceContainer,
+              color: customer ? customerFill : scheme.surfaceContainer,
               borderRadius: BorderRadiusDirectional.only(
                 topStart: Radius.circular(customer ? 16 : 6),
                 topEnd: Radius.circular(customer ? 6 : 16),
