@@ -537,7 +537,16 @@ class _HelpSectionState extends State<_HelpSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (listing.isLoaded)
+        if (listing.isLoaded && listing.articles.isEmpty) ...[
+          _illustration('no-search-results'),
+          TextButton(
+            onPressed: () {
+              _search.clear();
+              _onQuery('');
+            },
+            child: Text(_text(ChatText.browseHelp)),
+          ),
+        ] else if (listing.isLoaded)
           _HelpNote(
             listing.articles.isEmpty
                 ? '${_text(label)} “$_query”'

@@ -742,25 +742,27 @@ class _ChatScreenState extends State<ChatMessenger>
   Widget _pagination({required bool messages}) {
     final history = _history;
     if (history == null || history.isLoading) return const SizedBox(height: 48);
-    if (history.error != null || history.hasMore) {
+    if (history.error != null) {
       return Center(
         child: TextButton(
-          onPressed: () => unawaited(
-            _resumeOnOpen
-                ? _load()
-                : history.error == null
-                ? history.loadNext()
-                : history.retry(),
-          ),
-          child: Text(
-            history.error != null
-                ? _text(ChatText.retryHistory)
-                : messages
-                ? _text(ChatText.olderMessages)
-                : _text(ChatText.moreConversations),
-          ),
+          onPressed: () => unawaited(_resumeOnOpen ? _load() : history.retry()),
+          child: Text(_text(ChatText.retryHistory)),
         ),
       );
+    }
+    // The lazy list builds this sentinel as its trailing rows enter the cache.
+    if (history.hasMore) {
+      final cursor = history.nextCursor;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            identical(_history, history) &&
+            history.error == null &&
+            history.nextCursor == cursor &&
+            history.hasMore) {
+          unawaited(history.loadNext());
+        }
+      });
+      return const SizedBox(height: 48);
     }
     if (!messages) return const SizedBox.shrink();
     if (_messages.isNotEmpty) return const SizedBox.shrink();
@@ -2056,7 +2058,7 @@ class _ChatScreenState extends State<ChatMessenger>
                         minHeight: 2,
                         semanticsLabel: _text(ChatText.loading),
                       ),
-              if (_error != null) _errorBanner(),
+              if (_error != null && _history?.error == null) _errorBanner(),
               if (widget.client.attachments.storageBlocked)
                 TextButton(
                   onPressed: () =>
@@ -2515,73 +2517,150 @@ class _ChatScreenState extends State<ChatMessenger>
   );
 
   Widget _conversationList() {
-    final strings = _strings;
-    final date = _date;
-
-    return ListView.builder(
-      key: const ValueKey('conversation-history'),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      itemCount: _conversations.length + 3,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return _conversations.isEmpty
-              ? _SectionHeading(
-                  _text(ChatText.noMessages),
-                  _text(ChatText.noMessagesHint),
-                )
-              : _SectionHeading(
-                  _text(ChatText.yourConversations),
-                  _text(ChatText.pickUp),
-                );
-        }
-        if (index == _conversations.length + 1) {
-          return _pagination(messages: false);
-        }
-        if (index == _conversations.length + 2) {
-          return Padding(
-            padding: EdgeInsets.only(
-              top: _conversations.isEmpty ? 0 : 20,
-              bottom: 28,
-            ),
-            child: _StartButton(
-              onPressed: _creating ? null : _startConversation,
-              label: _text(
-                _creating ? ChatText.starting : ChatText.startConversation,
+    final history = _history;
+    final label = _text(
+      _creating ? ChatText.starting : ChatText.startConversation,
+    );
+    if (_conversations.isEmpty) {
+      if (_loading)
+        return const SingleChildScrollView(child: _HelpSkeleton(rows: 5));
+      final failed = history?.error != null;
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              _illustration(
+                failed ? 'connection-error' : 'empty-conversations',
               ),
-            ),
-          );
-        }
-        final conversation = _conversations[index - 1];
-        final subject = conversation.subject.isEmpty
-            ? _text(ChatText.conversation)
-            : conversation.subject;
-        final when = date(conversation.updatedAt);
-        final subtitle = [
-          strings.status(conversation.status),
-          if (when.isNotEmpty) when,
-        ].join(' · ');
-        final unread =
-            !conversation.unreadCountIsStale && conversation.unreadCount > 0
-            ? strings.number(conversation.unreadCount)
-            : null;
-        return _ConversationCard(
-          key: ValueKey(conversation.id),
-          title: subject,
-          subtitle: subtitle,
-          unread: unread,
-          semanticsLabel: [
-            subject,
-            subtitle,
-            if (unread != null) strings.unread(conversation.unreadCount),
-          ].join(', '),
-          brand: _BrandMark(
-            name: _appName,
-            logoUrl: _config?.appearance.logoUrl,
-            size: 40,
+              _SectionHeading(
+                _text(
+                  failed ? ChatText.connectionFailure : ChatText.noMessages,
+                ),
+                _text(
+                  failed ? ChatText.checkConnection : ChatText.noMessagesHint,
+                ),
+              ),
+              _StartButton(
+                label: failed ? _text(ChatText.retryHistory) : label,
+                onPressed: failed
+                    ? _load
+                    : _creating
+                    ? null
+                    : _startConversation,
+              ),
+            ],
           ),
-          onTap: () => _enterConversation(conversation),
-        );
-      },
+        ),
+      );
+    }
+    final active = <ChatConversation>[];
+    final past = <ChatConversation>[];
+    for (final chat in _conversations) {
+      final finished = chat.status == 'resolved' || chat.status == 'closed';
+      (finished ? past : active).add(chat);
+    }
+    final rows = [...active, ...past];
+    return Stack(
+      children: [
+        RefreshIndicator(
+          onRefresh: _load,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            key: const ValueKey('conversation-history'),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              88 + MediaQuery.textScalerOf(context).scale(16),
+            ),
+            itemCount: rows.length + 1,
+            itemBuilder: (context, index) {
+              if (index == rows.length) return _pagination(messages: false);
+              final chat = rows[index];
+              final current = index < active.length;
+              final title = chat.subject.isEmpty
+                  ? _text(ChatText.conversation)
+                  : chat.subject;
+              final unread = !chat.unreadCountIsStale && chat.unreadCount > 0;
+              final preview = chat.preview;
+              final type = chat.previewContentType;
+              final status = _strings.status(chat.status);
+              final subtitle = preview != null && preview.trim().isNotEmpty
+                  ? preview
+                  : type == null
+                  ? status
+                  : _text(switch (type.split('/').first) {
+                      'image' => ChatText.fileImage,
+                      'video' => ChatText.fileVideo,
+                      'audio' => ChatText.fileAudio,
+                      'application' => ChatText.fileDocument,
+                      _ => ChatText.fileOther,
+                    });
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (index == 0 || index == active.length)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20, bottom: 10),
+                      child: Text(
+                        _text(
+                          current ? ChatText.activeChats : ChatText.pastChats,
+                        ),
+                        style: _theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: current
+                              ? null
+                              : _theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  _InboxRow(
+                    key: ValueKey(chat.id),
+                    title: title,
+                    subtitle: subtitle,
+                    date: _date(chat.updatedAt),
+                    active: current,
+                    status: status,
+                    unread: unread
+                        ? (chat.unreadCount > 99
+                              ? '99+'
+                              : _strings.number(chat.unreadCount))
+                        : null,
+                    unreadLabel: unread
+                        ? _strings.unread(chat.unreadCount)
+                        : null,
+                    onTap: () => _enterConversation(chat),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        PositionedDirectional(
+          end: 16,
+          bottom: 16,
+          start: 16,
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 50),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                elevation: 4,
+                shadowColor: Colors.black38,
+              ),
+              onPressed: _creating ? null : _startConversation,
+              icon: const _MessengerIcon('plus'),
+              label: Text(label),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

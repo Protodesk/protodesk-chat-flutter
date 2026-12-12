@@ -47,6 +47,10 @@ final class ChatConversation {
   final Map<String, dynamic> _json;
   Map<String, dynamic> toJson() => Map<String, dynamic>.from(_json);
   final String id, subject, status;
+  String? get preview => _json['preview'] as String?;
+  String? get previewContentType => _json['previewContentType'] as String?;
+  String? get firstUnreadMessageId => _json['firstUnreadMessageId'] as String?;
+
   final int unreadCount;
 
   /// A message event invalidated this count without supplying a new total.

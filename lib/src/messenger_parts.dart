@@ -1375,3 +1375,139 @@ class _MessageTextState extends State<_MessageText> {
     );
   }
 }
+
+class _InboxRow extends StatelessWidget {
+  const _InboxRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.date,
+    required this.active,
+    required this.status,
+    required this.unread,
+    required this.unreadLabel,
+    required this.onTap,
+  });
+  final String title, subtitle, date, status;
+  final String? unread, unreadLabel;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: large ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          maxLines: large ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    final meta = Wrap(
+      direction: large ? Axis.horizontal : Axis.vertical,
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        if (date.isNotEmpty)
+          Text(
+            date,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: active
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+        if (unread != null)
+          _CountBadge(unread!)
+        else if (!active && subtitle != status)
+          Text(status, style: theme.textTheme.bodySmall),
+      ],
+    );
+    return Semantics(
+      button: true,
+      label: [
+        title,
+        subtitle,
+        if (subtitle != status) status,
+        date,
+        ?unreadLabel,
+      ].join(', '),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: active ? 8 : 0),
+        child: Material(
+          color: active ? colors.primaryContainer : colors.surface,
+          shape: active
+              ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: colors.primary.withValues(alpha: .28),
+                  ),
+                )
+              : Border(bottom: BorderSide(color: colors.outlineVariant)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: active ? 14 : 0,
+                vertical: 12,
+              ),
+              child: large
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [details, const SizedBox(height: 6), meta],
+                    )
+                  : Row(
+                      children: [
+                        if (active) ...[
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: colors.primary.withValues(alpha: .10),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconTheme(
+                              data: IconThemeData(
+                                color: colors.onPrimaryContainer,
+                              ),
+                              child: const _MessengerIcon('messages'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(child: details),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 94),
+                          child: meta,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

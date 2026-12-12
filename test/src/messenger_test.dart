@@ -132,7 +132,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start a conversation'));
+      await tester.tap(find.text('New chat'));
       await tester.pumpAndSettle();
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Write a message…'),
@@ -218,16 +218,15 @@ void main() {
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       1,
     );
-    expect(find.text('Your conversations'), findsOneWidget);
-    expect(find.text('Pick up where you left off.'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
     final card = find.byKey(const ValueKey('conv_test'));
     expect(card, findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('2')), findsOneWidget);
     expect(
-      find.descendant(of: card, matching: find.textContaining('Open · ')),
+      find.descendant(of: card, matching: find.text('Open')),
       findsOneWidget,
     );
-    expect(find.text('Start a conversation'), findsOneWidget);
+    expect(find.text('New chat'), findsOneWidget);
     expect(find.byTooltip('Close'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
@@ -278,7 +277,7 @@ void main() {
     expect(closed, 1);
     await tester.tap(find.byTooltip('Conversations'));
     await tester.pumpAndSettle();
-    expect(find.text('Your conversations'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
   });
@@ -290,7 +289,7 @@ void main() {
     final client = await makeClient(transport);
     await tester.pumpWidget(host(client));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a conversation'));
+    await tester.tap(find.text('New chat'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Hi! How can we help you?'), findsNothing);
@@ -303,7 +302,7 @@ void main() {
     final reduced = await makeClient(configured());
     await tester.pumpWidget(host(reduced, reduceMotion: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a conversation'));
+    await tester.tap(find.text('New chat'));
     await tester.pump();
     expect(find.text('Hi! How can we help you?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -503,7 +502,7 @@ void main() {
       expect(find.byTooltip('Send'), findsOneWidget);
       await tester.tap(find.byTooltip('Conversations'));
       await tester.pumpAndSettle();
-      expect(find.text('Your conversations'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await client.dispose();
@@ -580,7 +579,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Your conversations'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.text('Chat with us'), findsOneWidget);

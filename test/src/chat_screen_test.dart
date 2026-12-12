@@ -155,15 +155,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Load more conversations'));
-      await tester.pumpAndSettle();
       expect(find.text('Earlier support'), findsOneWidget);
       expect(find.text('Load more conversations'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('conv_test')));
       await tester.pumpAndSettle();
       expect(find.text('Latest message'), findsOneWidget);
-      await tester.tap(find.text('Load older messages'));
-      await tester.pumpAndSettle();
       expect(find.text('Latest message'), findsOneWidget);
       expect(find.text('Retry loading history'), findsOneWidget);
       failOlder = false;
@@ -207,7 +203,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start a conversation'));
+      await tester.tap(find.text('New chat'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Hello customer');
       await tester.pump();

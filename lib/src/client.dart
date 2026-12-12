@@ -425,14 +425,16 @@ final class ProtodeskChatClient {
   ) async {
     _checkConnection(generation, identity);
     // JSON round trip detaches transport-owned collections before persistence.
-    final value = jsonDecode(
-      jsonEncode({
-        'owner': _historyOwner,
-        'history': history,
-        'cursor': cursor,
-        'seen': seen.toList(),
-      }),
-    ) as Map<String, dynamic>;
+    final value =
+        jsonDecode(
+              jsonEncode({
+                'owner': _historyOwner,
+                'history': history,
+                'cursor': cursor,
+                'seen': seen.toList(),
+              }),
+            )
+            as Map<String, dynamic>;
     if (utf8.encode(jsonEncode(value)).length > 1048576) {
       throw const ProtodeskChatException('chat.history_checkpoint_too_large');
     }
@@ -1760,6 +1762,7 @@ final class ProtodeskChatClient {
     final json = await _authorized(
       'GET',
       '/v1/chat/conversations',
+      query: const {'limit': '20'},
       cursor: cursor,
     );
     return ChatPage(
