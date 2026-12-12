@@ -271,17 +271,29 @@ class _ConnectScreenState extends State<ConnectScreen> {
                   : 'Open anonymous chat',
             ),
           ),
+          if (_client != null)
+            TextButton(
+              onPressed: _busy ? null : _signOut,
+              child: const Text('End session'),
+            ),
+          OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () => _open(section: ChatMessengerSection.home),
+            child: const Text('Open Home'),
+          ),
+          OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () => _open(section: ChatMessengerSection.messages),
+            child: const Text('Open Messages'),
+          ),
           OutlinedButton(
             onPressed: _busy
                 ? null
                 : () => _open(section: ChatMessengerSection.help),
             child: const Text('Open Help Center'),
           ),
-          if (_client != null)
-            TextButton(
-              onPressed: _busy ? null : _signOut,
-              child: const Text('End session'),
-            ),
           TextButton(
             onPressed: _busy ? null : _validateSetup,
             child: const Text('Check setup (offline)'),

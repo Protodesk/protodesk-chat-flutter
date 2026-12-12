@@ -61,6 +61,40 @@ Widget host(
 );
 
 void main() {
+  testWidgets('Android Back returns to Messages and restores the right draft', (
+    tester,
+  ) async {
+    final client = await makeClient(configured());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatMessenger(
+          client: client,
+          theme: ChatTheme.light().copyWith(platform: TargetPlatform.android),
+          initialSection: ChatMessengerSection.messages,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conv_test')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Write a message…'),
+      'Draft for support',
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft for support'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conv_test')));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft for support'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await client.dispose();
+  });
+
   testWidgets(
     'resolved chats keep feedback through retry and acknowledge the saved score',
     (tester) async {

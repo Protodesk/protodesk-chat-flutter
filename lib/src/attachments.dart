@@ -20,16 +20,20 @@ final class ChatAttachmentSource {
     required this.contentType,
     required Uint8List bytes,
   }) : _bytes = Uint8List.fromList(bytes).asUnmodifiableView() {
+    if (_bytes.length > 16 * 1024 * 1024) {
+      throw const ProtodeskChatException('sdk.attachment_too_large');
+    }
     if (_bytes.isEmpty ||
-        _bytes.length > 16 * 1024 * 1024 ||
         filename.isEmpty ||
         utf8.encode(filename).length > 255 ||
-        RegExp(r'[/\\\x00-\x1f\x7f]').hasMatch(filename) ||
-        !(_types[contentType]?.contains(
-              filename.split('.').last.toLowerCase(),
-            ) ??
-            false)) {
+        RegExp(r'[/\\\x00-\x1f\x7f]').hasMatch(filename)) {
       throw const ProtodeskChatException('sdk.attachment_source_unavailable');
+    }
+    if (!(_types[contentType]?.contains(
+          filename.split('.').last.toLowerCase(),
+        ) ??
+        false)) {
+      throw const ProtodeskChatException('sdk.attachment_unsupported');
     }
   }
   final String filename, contentType;

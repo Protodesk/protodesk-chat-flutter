@@ -70,6 +70,8 @@ enum ChatText {
   queueFullError,
   rateLimitError,
   attachmentError,
+  attachmentTooLarge,
+  attachmentUnsupported,
   contextFrom,
   contextAttached,
   contextUnverified,
@@ -285,7 +287,11 @@ class ChatLocalizations {
 
   /// Machine codes remain available through the SDK; never render raw errors.
   String error(String code) => text(
-    code.contains('storage') || code.contains('persistence')
+    code == 'sdk.attachment_too_large'
+        ? ChatText.attachmentTooLarge
+        : code == 'sdk.attachment_unsupported'
+        ? ChatText.attachmentUnsupported
+        : code.contains('storage') || code.contains('persistence')
         ? ChatText.storageError
         : code.contains('queue_full')
         ? ChatText.queueFullError
@@ -383,6 +389,10 @@ const _en = <ChatText, String>{
   ChatText.queueFullError:
       'Your send queue is full. Send or discard a queued message first.',
   ChatText.rateLimitError: 'Too many requests. Please wait and try again.',
+  ChatText.attachmentTooLarge:
+      'Choose a file of 16 MiB or less. Your draft is saved.',
+  ChatText.attachmentUnsupported:
+      'This file type is unsupported. Choose another file.',
   ChatText.attachmentError:
       'Could not process this attachment. Please retry or choose another file.',
   ChatText.contextFrom: 'Started from {screen}',
@@ -589,6 +599,10 @@ const _id = <ChatText, String>{
       'Antrean pesan penuh. Kirim atau hapus pesan dalam antrean terlebih dahulu.',
   ChatText.rateLimitError:
       'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.',
+  ChatText.attachmentTooLarge:
+      'Pilih file maksimal 16 MiB. Draf Anda tersimpan.',
+  ChatText.attachmentUnsupported:
+      'Jenis file ini tidak didukung. Pilih file lain.',
   ChatText.attachmentError:
       'Lampiran belum dapat diproses. Coba lagi atau pilih berkas lain.',
   ChatText.contextFrom: 'Dimulai dari {screen}',

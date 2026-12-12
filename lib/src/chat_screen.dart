@@ -1149,6 +1149,7 @@ class _ChatScreenState extends State<ChatMessenger>
       );
       if (!mounted || epoch != _epoch || conversation != _selected) return;
       setState(() {
+        _error = null;
         if (!_uploads.contains(upload)) _uploads.add(upload);
       });
     } catch (error) {

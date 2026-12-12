@@ -175,6 +175,9 @@ void main() {
       expect(identity.closed, isFalse);
       await open(tester, 'End session');
       expect(identity.closed, isTrue);
+      // The extra messenger entry points can move the token out of the lazy list.
+      await tester.drag(find.byType(ListView), const Offset(0, 800));
+      await tester.pumpAndSettle();
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Host session access token'),
       );

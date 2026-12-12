@@ -25,13 +25,19 @@ Future<ChatAttachmentSource?> pickChatAttachment() async {
     const maxBytes = 16 * 1024 * 1024;
     final size = await file.length();
     final mime = _mime[file.name.split('.').last.toLowerCase()];
-    if (size <= 0 || size > maxBytes || mime == null) {
+    if (size > maxBytes) {
+      throw const ProtodeskChatException('sdk.attachment_too_large');
+    }
+    if (mime == null) {
+      throw const ProtodeskChatException('sdk.attachment_unsupported');
+    }
+    if (size <= 0) {
       throw const ProtodeskChatException('sdk.attachment_source_unavailable');
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in file.openRead()) {
       if (bytes.length + chunk.length > maxBytes) {
-        throw const ProtodeskChatException('sdk.attachment_source_unavailable');
+        throw const ProtodeskChatException('sdk.attachment_too_large');
       }
       bytes.add(chunk);
     }
