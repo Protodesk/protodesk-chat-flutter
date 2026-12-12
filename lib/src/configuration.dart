@@ -4,6 +4,8 @@ import 'models.dart';
 /// Display and setup data only: none of it authorizes a request.
 final class ChatAppConfiguration {
   ChatAppConfiguration._({
+    this.openNow,
+    this.nextOpenAt,
     required this.name,
     required this.appearance,
     required this.preChatForm,
@@ -26,6 +28,10 @@ final class ChatAppConfiguration {
       final name = (configuration['name'] as String).trim();
       if (name.isEmpty) throw const FormatException();
       return ChatAppConfiguration._(
+        openNow: configuration['openNow'] is bool
+            ? configuration['openNow'] as bool
+            : null,
+        nextOpenAt: DateTime.tryParse('${configuration['nextOpenAt']}'),
         name: name,
         appearance: ChatAppearance._parse(configuration['appearance'] as Map),
         preChatForm: ChatPreChatForm._parse(configuration['preChatForm']),
@@ -51,6 +57,8 @@ final class ChatAppConfiguration {
     }
   }
 
+  final bool? openNow;
+  final DateTime? nextOpenAt;
   final String name, headerTitle, greeting;
   final bool launcherOnLeft;
   final ChatAppearance appearance;

@@ -26,11 +26,21 @@ Map<String, dynamic> reduceHistory(
         final row = Map<String, dynamic>.from(data['message'] as Map);
         ChatMessage.fromJson(row);
         _validateRow(row);
-        if (row['sender'] != 'endUser') {
-          for (final conversation in next['conversations']['data'] as List) {
-            if (conversation['id'] == row['conversationId']) {
-              conversation['unreadCountIsStale'] = true;
-            }
+        for (final conversation in next['conversations']['data'] as List) {
+          if (conversation['id'] != row['conversationId']) continue;
+          if (row['sender'] != 'endUser') {
+            conversation['unreadCountIsStale'] = true;
+          }
+          // Replayed messages can predate the most recent REST snapshot.
+          if (!DateTime.parse(
+            row['createdAt'],
+          ).isBefore(_version(conversation))) {
+            final body = (row['body'] as String).trim();
+            conversation['preview'] = String.fromCharCodes(
+              body.runes.take(160),
+            );
+            conversation['previewContentType'] =
+                (row['attachments'] as List?)?.firstOrNull?['contentType'];
           }
         }
         if (row['conversationId'] == next['conversationId'] &&
@@ -81,8 +91,9 @@ void _validateRow(Map<String, dynamic> row) {
 
 DateTime _version(Map row) => DateTime.parse(row['updatedAt'] as String);
 int _order(Map a, Map b) {
-  final time = DateTime.parse(b['createdAt'] as String)
-      .compareTo(DateTime.parse(a['createdAt'] as String));
+  final time = DateTime.parse(
+    b['createdAt'] as String,
+  ).compareTo(DateTime.parse(a['createdAt'] as String));
   return time != 0 ? time : (b['id'] as String).compareTo(a['id'] as String);
 }
 

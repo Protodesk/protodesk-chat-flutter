@@ -47,6 +47,13 @@ final class ChatConversation {
   final Map<String, dynamic> _json;
   Map<String, dynamic> toJson() => Map<String, dynamic>.from(_json);
   final String id, subject, status;
+  bool get ratingAvailable =>
+      _json['ratingAvailable'] == true &&
+      (status == 'resolved' || status == 'closed');
+  int? get rating => switch (_json['rating']) {
+    int n when n >= 1 && n <= 5 => n,
+    _ => null,
+  };
   String? get preview => _json['preview'] as String?;
   String? get previewContentType => _json['previewContentType'] as String?;
   String? get firstUnreadMessageId => _json['firstUnreadMessageId'] as String?;
@@ -224,6 +231,10 @@ final class ChatMessage {
   final Map<String, dynamic> _json;
   Map<String, dynamic> toJson() => Map<String, dynamic>.from(_json);
   final String id, conversationId, text, sender, status;
+  String? get agentName =>
+      sender == 'agent' ? _json['agentName'] as String? : null;
+  String? get agentAvatarUrl =>
+      sender == 'agent' ? _json['agentAvatarUrl'] as String? : null;
   List<ChatAttachment> get attachments => List.unmodifiable(
     (_json['attachments'] as List? ?? const []).map(
       (value) =>

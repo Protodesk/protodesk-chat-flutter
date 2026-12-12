@@ -62,6 +62,60 @@ Widget host(
 
 void main() {
   testWidgets(
+    'resolved chats keep feedback through retry and acknowledge the saved score',
+    (tester) async {
+      final transport = configured();
+      final fallback = transport.handler!;
+      var attempts = 0;
+      transport.handler = (call) async {
+        if (call.uri.path.endsWith('/conversations')) {
+          expect(call.uri.queryParameters['limit'], '20');
+          return ChatResponse(200, {
+            'data': [
+              {
+                ...conversation(),
+                'status': 'resolved',
+                'ratingAvailable': true,
+                'preview': 'Your order has shipped.',
+              },
+            ],
+            'hasMore': false,
+          });
+        }
+        if (call.uri.path.endsWith('/rating')) {
+          expect(call.body, {'rating': 5, 'comment': 'Thank you'});
+          if (++attempts == 1) {
+            return const ChatResponse(503, {
+              'error': {'code': 'chat.dependency_unavailable'},
+            });
+          }
+          return const ChatResponse(200, {'rating': 5});
+        }
+        return fallback(call);
+      };
+      final client = await makeClient(transport);
+      await tester.pumpWidget(host(client));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Your order has shipped.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('5/5'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Comment (optional)'),
+        'Thank you',
+      );
+      await tester.tap(find.text('Submit rating'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thank you'), findsOneWidget);
+      await tester.tap(find.text('Submit rating'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Thanks for your feedback'), findsOneWidget);
+      expect(attempts, 2);
+      await tester.pumpWidget(const SizedBox());
+      await client.dispose();
+    },
+  );
+
+  testWidgets(
     'Home uses the configured website heading for verified visitors',
     (tester) async {
       final transport = configured(

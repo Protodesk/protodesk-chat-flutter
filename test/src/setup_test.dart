@@ -177,6 +177,12 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(creates(transport), isEmpty);
+    expect(find.text('Included with your first message'), findsOneWidget);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field('name')).controller!.text, 'Ada');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await firstMessage(tester);
     expect(creates(transport).single.body, {
       'subject': '',

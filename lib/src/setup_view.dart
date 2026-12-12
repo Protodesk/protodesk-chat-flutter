@@ -11,11 +11,14 @@ class _ConversationSetup extends StatefulWidget {
     required this.submitting,
     required this.onSubmit,
     this.status,
+    this.initialValues = const {},
+    this.initialRouting,
   });
   final ChatAppConfiguration config;
   final ChatLocalizations strings;
   final bool submitting;
-  final String? status;
+  final String? status, initialRouting;
+  final Map<String, dynamic> initialValues;
   final void Function(Map<String, Object> preChat, String? routingChoiceId)
   onSubmit;
 
@@ -36,6 +39,25 @@ class _ConversationSetupState extends State<_ConversationSetup> {
       ? widget.config.preChatForm.fields
       : const [];
   String _t(ChatText key) => widget.strings.text(key);
+
+  @override
+  void initState() {
+    super.initState();
+    _routing = widget.initialRouting;
+    for (final field in _fields) {
+      final value = widget.initialValues[field.id];
+      if (value is bool) {
+        _checked[field.id] = value;
+      }
+      if (value is String) {
+        if (field.type == ChatPreChatFieldType.select) {
+          _selected[field.id] = value;
+        } else {
+          _controller(field.id).text = value;
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {

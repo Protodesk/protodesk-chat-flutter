@@ -1774,6 +1774,31 @@ final class ProtodeskChatClient {
     );
   }
 
+  /// Submit feedback once. A retry returns the score already recorded.
+  Future<int> submitRating(
+    String conversationId,
+    int score, {
+    String comment = '',
+  }) async {
+    final body = comment.trim();
+    if (score < 1 ||
+        score > 5 ||
+        body.runes.length > 1000 ||
+        body.contains('\u0000')) {
+      throw const ProtodeskChatException('chat.rating_invalid');
+    }
+    final result = await _authorized(
+      'POST',
+      '/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/rating',
+      body: {'rating': score, 'comment': body},
+    );
+    final saved = result['rating'];
+    if (saved is! int || saved < 1 || saved > 5) {
+      throw const ProtodeskChatException('chat.invalid_response');
+    }
+    return saved;
+  }
+
   Future<ChatPage<ChatMessage>> listMessages(
     String conversationId, {
     String? cursor,

@@ -28,6 +28,7 @@ part 'chat_screen_context.dart';
 part 'messenger_parts.dart';
 part 'help_view.dart';
 part 'setup_view.dart';
+part 'rating_view.dart';
 
 /// Earlier name of [ChatMessenger]; kept so existing hosts keep compiling.
 typedef ChatScreen = ChatMessenger;
@@ -174,10 +175,42 @@ class _ChatScreenState extends State<ChatMessenger>
 
   String get _appName => _config?.name ?? _text(ChatText.support);
 
-  Future<void> _loadConfiguration() async {
+  Widget _availability() {
+    final connection = widget.client.connectionState;
+    final config = _config;
+    if (connection != ChatConnectionState.connected ||
+        config?.openNow == null) {
+      return _ConnectionStatus(connection, _strings.status(connection.name));
+    }
+    final next = config!.nextOpenAt?.toLocal();
+    if (config.openNow == false && next != null) {
+      final date = MaterialLocalizations.of(context).formatShortMonthDay(next);
+      return Row(
+        children: [
+          Icon(
+            Icons.schedule,
+            size: 14,
+            color: _theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: _ChatStatus(
+              _strings.format(ChatText.backAt, {
+                'time': '$date · ${_time(next)}',
+              }),
+              style: _theme.textTheme.bodySmall,
+            ),
+          ),
+        ],
+      );
+    }
+    return _ConnectionStatus(connection, _text(ChatText.openNow));
+  }
+
+  Future<void> _loadConfiguration({bool refresh = false}) async {
     final epoch = _epoch;
     try {
-      final config = await widget.client.getConfiguration();
+      final config = await widget.client.getConfiguration(refresh: refresh);
       if (!mounted || epoch != _epoch) return;
       setState(() => _config = config);
       if (config.helpCenterAvailable) unawaited(_help?.load());
@@ -187,6 +220,17 @@ class _ChatScreenState extends State<ChatMessenger>
   }
 
   final _draft = TextEditingController();
+  final _drafts = <String?, String>{};
+  Map<String, dynamic> _setupValues = const {};
+  String? _setupRoute;
+
+  void _resetDrafts() {
+    _drafts.clear();
+    _setupValues = const {};
+    _setupRoute = null;
+    _draft.clear();
+  }
+
   final _homeSearch = TextEditingController();
   final _composerFocus = FocusNode();
   final _subscriptions = <StreamSubscription>[];
@@ -210,6 +254,10 @@ class _ChatScreenState extends State<ChatMessenger>
   void _compose(Map<String, dynamic> preChat, String? routing) {
     setState(() {
       _settingUp = false;
+      if (_needsSetup) {
+        _setupValues = preChat;
+        _setupRoute = routing;
+      }
       _newPreChat = preChat;
       _newRouting = routing;
       _error = null;
@@ -227,6 +275,7 @@ class _ChatScreenState extends State<ChatMessenger>
     if (_creating) return;
     _resumeOnOpen = false;
     _articleExpanded = false;
+    _draft.text = _drafts.remove(null) ?? '';
     if (_needsSetup) {
       setState(() {
         _settingUp = true;
@@ -541,12 +590,36 @@ class _ChatScreenState extends State<ChatMessenger>
     );
     _subscriptions.add(
       _unread!.changes.listen((_) {
-        if (mounted) setState(() {});
+        if (mounted && widget.client == client) {
+          setState(() {
+            if (_config != null) {
+              _config = client.cachedConfiguration ?? _config;
+            }
+          });
+        }
       }),
     );
     _subscriptions.add(
       client.typingChanges.listen((_) {
         if (mounted) setState(() {});
+      }),
+    );
+    _subscriptions.add(
+      client.events.listen((event) {
+        if (!mounted ||
+            _selected == null ||
+            (event.type != 'conversation.updated' &&
+                event.type != 'conversation.resolved')) {
+          return;
+        }
+        final data = event.data['conversation'];
+        if (data is Map<String, dynamic> && data['id'] == _selected) {
+          final next = ChatConversation.fromJson(data);
+          final previous = _opened?.updatedAt;
+          if (previous == null || next.updatedAt?.isBefore(previous) != true) {
+            setState(() => _opened = next);
+          }
+        }
       }),
     );
     _bindAttachments();
@@ -567,7 +640,7 @@ class _ChatScreenState extends State<ChatMessenger>
           ++_epoch;
           _releaseHistory();
           _reportingRead = false;
-          _draft.clear();
+          _resetDrafts();
           _homeSearch.clear();
           _helpEntry = const _HelpRoot();
           _helpPageKey = GlobalKey<_HelpSectionState>();
@@ -628,7 +701,7 @@ class _ChatScreenState extends State<ChatMessenger>
       unawaited(oldWidget.client.disconnect());
       ++_epoch;
       _releaseHistory();
-      _draft.clear();
+      _resetDrafts();
       _config = null;
       _homeSearch.clear();
       _helpEntry = const _HelpRoot();
@@ -657,6 +730,9 @@ class _ChatScreenState extends State<ChatMessenger>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visibleSince.clear();
     if (!_visible) return;
+    if (state == AppLifecycleState.resumed && _config?.openNow != null) {
+      unawaited(_loadConfiguration(refresh: true));
+    }
     if (state == AppLifecycleState.resumed &&
         widget.client.state == ChatClientState.ready) {
       unawaited(widget.client.connect());
@@ -772,6 +848,76 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
+  Widget _reviewSetup() {
+    final route = _config!.routingChoices
+        .where((choice) => choice.id == _setupRoute)
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        route?.label ?? _appName,
+                        style: _theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed:
+                          _creating || _saving || _picking || _createId != null
+                          ? null
+                          : () => setState(() {
+                              _settingUp = true;
+                              _newPreChat = null;
+                            }),
+                      child: Text(_text(ChatText.editDetails)),
+                    ),
+                  ],
+                ),
+                for (final field in _config!.preChatForm.fields)
+                  if (_setupValues.containsKey(field.id))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              field.label,
+                              style: _theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(switch (_setupValues[field.id]) {
+                              true => '✓',
+                              false => '—',
+                              final value => '$value',
+                            }),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(_text(ChatText.sentDetails), style: _theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+
   Widget _draftGreeting() {
     final configured = _config?.greeting ?? '';
     final greeting = configured.isEmpty
@@ -804,6 +950,8 @@ class _ChatScreenState extends State<ChatMessenger>
       if (!mounted || epoch != _epoch) return null;
       setState(() {
         _newPreChat = null;
+        _setupValues = const {};
+        _setupRoute = null;
         _selected = conversation.id;
         _opened = conversation;
         _messages = [];
@@ -831,6 +979,8 @@ class _ChatScreenState extends State<ChatMessenger>
             _config = config;
             _settingUp = true;
             _newPreChat = null;
+            _setupValues = const {};
+            _setupRoute = null;
             _setupStatus = _text(ChatText.setupChanged);
           });
         } catch (refresh) {
@@ -1372,6 +1522,7 @@ class _ChatScreenState extends State<ChatMessenger>
       child: Semantics(
         button: true,
         enabled: enabled,
+        container: true,
         label: _strings.format(ChatText.playVideo, {'size': size}),
         onTap: enabled && !opening ? () => _preview(attachment) : null,
         excludeSemantics: true,
@@ -1675,16 +1826,10 @@ class _ChatScreenState extends State<ChatMessenger>
                       color: scheme.onSurfaceVariant,
                     ),
                   )
-                : Text(
-                    '↑',
-                    textScaler: TextScaler.noScaling,
-                    style: _theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 18,
-                      height: 1,
-                      color: canSend
-                          ? scheme.onPrimary
-                          : ChatTheme.faint(_theme),
-                    ),
+                : Icon(
+                    Icons.arrow_upward_rounded,
+                    size: 21,
+                    color: canSend ? scheme.onPrimary : ChatTheme.faint(_theme),
                   ),
           ),
           onPressed: canSend ? _send : null,
@@ -1802,12 +1947,8 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  ChatConversation? get _openConversation {
-    for (final conversation in _conversations) {
-      if (conversation.id == _selected) return conversation;
-    }
-    return _opened?.id == _selected ? _opened : null;
-  }
+  ChatConversation? get _openConversation =>
+      _opened?.id == _selected ? _opened : null;
 
   /// Mirrors the server rule so the prompt is only requested when it can apply:
   /// anonymous, not closed, and at least one saved customer message.
@@ -1876,10 +2017,7 @@ class _ChatScreenState extends State<ChatMessenger>
         ? _MessengerHeader(
             title: _appName,
             brand: brand,
-            status: _ConnectionStatus(
-              widget.client.connectionState,
-              _strings.status(widget.client.connectionState.name),
-            ),
+            status: _availability(),
             leading: IconButton(
               tooltip: _text(ChatText.conversations),
               onPressed:
@@ -1917,10 +2055,7 @@ class _ChatScreenState extends State<ChatMessenger>
         ? _MessengerHeader(
             title: _appName,
             brand: brand,
-            status: _ConnectionStatus(
-              widget.client.connectionState,
-              _strings.status(widget.client.connectionState.name),
-            ),
+            status: _availability(),
             leading: IconButton(
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: _creating ? null : _showConversations,
@@ -1955,22 +2090,42 @@ class _ChatScreenState extends State<ChatMessenger>
                 header: header,
                 close: close,
               );
-        final panel = Scaffold(
-          backgroundColor: _theme.scaffoldBackgroundColor,
-          bottomNavigationBar: navigation
-              ? DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: _theme.colorScheme.outlineVariant),
+        final panel = PopScope(
+          canPop:
+              _theme.platform != TargetPlatform.android ||
+              !_visible ||
+              (!thread && !setup) ||
+              widget.initialConversationId != null ||
+              widget._resumeOnOpen,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop &&
+                !_saving &&
+                !_creating &&
+                !_picking &&
+                _attachmentSendId == null &&
+                (thread || setup)) {
+              _showConversations();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: _theme.scaffoldBackgroundColor,
+            bottomNavigationBar: navigation
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: _theme.colorScheme.outlineVariant,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-                    child: _navigation(),
-                  ),
-                )
-              : null,
-          body: body,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                      child: _navigation(),
+                    ),
+                  )
+                : null,
+            body: body,
+          ),
         );
         if (!wide) return panel;
         final onLeft = _config?.launcherOnLeft == true;
@@ -2083,7 +2238,18 @@ class _ChatScreenState extends State<ChatMessenger>
                     ? Center(child: Text(_text(ChatText.signIn)))
                     : thread
                     ? _newThread
-                          ? SingleChildScrollView(child: _draftGreeting())
+                          ? SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_needsSetup &&
+                                      (_setupValues.isNotEmpty ||
+                                          _setupRoute != null))
+                                    _reviewSetup(),
+                                  _draftGreeting(),
+                                ],
+                              ),
+                            )
                           : _threadList()
                     : setup
                     ? Center(
@@ -2095,6 +2261,8 @@ class _ChatScreenState extends State<ChatMessenger>
                             strings: _strings,
                             submitting: _creating,
                             status: _setupStatus,
+                            initialValues: _setupValues,
+                            initialRouting: _setupRoute,
                             onSubmit: _compose,
                           ),
                         ),
@@ -2230,6 +2398,7 @@ class _ChatScreenState extends State<ChatMessenger>
   void _enterConversation(ChatConversation conversation) {
     _resumeOnOpen = false;
     setState(() {
+      _draft.text = _drafts.remove(conversation.id) ?? '';
       _selected = conversation.id;
       _opened = conversation;
       _messages = [];
@@ -2297,10 +2466,7 @@ class _ChatScreenState extends State<ChatMessenger>
                     logoUrl: _config?.appearance.logoUrl,
                   ),
                   name: _appName,
-                  status: _ConnectionStatus(
-                    widget.client.connectionState,
-                    _strings.status(widget.client.connectionState.name),
-                  ),
+                  status: _availability(),
                   title: _config?.headerTitle ?? _text(ChatText.homeTitle),
                   eyebrow: _text(ChatText.homeEyebrow),
                   body: _text(
@@ -2330,6 +2496,13 @@ class _ChatScreenState extends State<ChatMessenger>
                         _HomeSectionTitle(_text(ChatText.recentConversation)),
                         _ConversationCard(
                           key: ValueKey(recent.id),
+                          semanticsLabel: [
+                            subject(recent),
+                            _strings.status(recent.status),
+                            _date(recent.updatedAt),
+                            if (unread(recent) != null)
+                              _strings.unread(recent.unreadCount),
+                          ].join(', '),
                           recent: true,
                           title: subject(recent),
                           subtitle: [
@@ -2485,6 +2658,7 @@ class _ChatScreenState extends State<ChatMessenger>
     _reportingRead = false;
     if (_selected != null) widget.client.setTyping(_selected!, false);
     _clearAttachments();
+    if (_draft.text.isNotEmpty) _drafts[_selected] = _draft.text;
     _draft.clear();
     setState(() {
       _newPreChat = null;
@@ -2522,8 +2696,9 @@ class _ChatScreenState extends State<ChatMessenger>
       _creating ? ChatText.starting : ChatText.startConversation,
     );
     if (_conversations.isEmpty) {
-      if (_loading)
+      if (_loading) {
         return const SingleChildScrollView(child: _HelpSkeleton(rows: 5));
+      }
       final failed = history?.error != null;
       return Center(
         child: SingleChildScrollView(
@@ -2560,6 +2735,12 @@ class _ChatScreenState extends State<ChatMessenger>
       final finished = chat.status == 'resolved' || chat.status == 'closed';
       (finished ? past : active).add(chat);
     }
+    int latestFirst(ChatConversation a, ChatConversation b) =>
+        (b.updatedAt?.microsecondsSinceEpoch ?? 0).compareTo(
+          a.updatedAt?.microsecondsSinceEpoch ?? 0,
+        );
+    active.sort(latestFirst);
+    past.sort(latestFirst);
     final rows = [...active, ...past];
     return Stack(
       children: [
@@ -2584,7 +2765,9 @@ class _ChatScreenState extends State<ChatMessenger>
                   : chat.subject;
               final unread = !chat.unreadCountIsStale && chat.unreadCount > 0;
               final preview = chat.preview;
-              final type = chat.previewContentType;
+              final type = chat.previewContentType?.isNotEmpty == true
+                  ? chat.previewContentType
+                  : null;
               final status = _strings.status(chat.status);
               final subtitle = preview != null && preview.trim().isNotEmpty
                   ? preview
@@ -2676,7 +2859,7 @@ class _ChatScreenState extends State<ChatMessenger>
     child: SizedBox(
       key: _readViewport,
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: Alignment.bottomCenter,
         child: ListView.builder(
           shrinkWrap: _messages.length < 12,
           key: ValueKey('message-history-$_selected'),
@@ -2687,7 +2870,16 @@ class _ChatScreenState extends State<ChatMessenger>
             if (index == 0) {
               return Column(
                 children: [
-                  if (_contactEligible)
+                  if (_openConversation case final chat?
+                      when chat.ratingAvailable || chat.rating != null)
+                    _RatingView(
+                      key: ValueKey('rating-${chat.id}'),
+                      chat: chat,
+                      client: widget.client,
+                      strings: _strings,
+                    ),
+                  if (_contactEligible &&
+                      _openConversation?.ratingAvailable != true)
                     _ContactPrompt(
                       key: ValueKey('contact-$_epoch-$_selected'),
                       client: widget.client,
@@ -2695,7 +2887,14 @@ class _ChatScreenState extends State<ChatMessenger>
                       strings: _strings,
                     ),
                   if (_awaitingReply)
-                    _ThreadNote(_text(ChatText.awaitingReply), live: true),
+                    _ThreadNote(
+                      _text(
+                        _config?.openNow == false
+                            ? ChatText.closedReply
+                            : ChatText.awaitingReply,
+                      ),
+                      live: true,
+                    ),
                 ],
               );
             }
@@ -2705,7 +2904,63 @@ class _ChatScreenState extends State<ChatMessenger>
             final message = _messages[index - 1];
             return SizedBox(
               key: _readTiles.putIfAbsent(message.id, () => GlobalKey()),
-              child: _messageTile(message),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (index == _messages.length ||
+                      !DateUtils.isSameDay(
+                        message.createdAt.toLocal(),
+                        _messages[index].createdAt.toLocal(),
+                      ))
+                    _ThreadNote(
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatShortMonthDay(message.createdAt.toLocal()),
+                    ),
+                  if (_openConversation?.firstUnreadMessageId == message.id)
+                    _ThreadNote(_text(ChatText.unreadReplies)),
+                  if (message.sender == 'agent' &&
+                      (index == _messages.length ||
+                          _messages[index].sender != 'agent' ||
+                          _messages[index].agentName != message.agentName))
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        18,
+                        8,
+                        18,
+                        0,
+                      ),
+                      child: Row(
+                        children: [
+                          if (_config?.appearance.showAgentAvatars == true) ...[
+                            _BrandMark(
+                              name: message.agentName?.trim().isNotEmpty == true
+                                  ? message.agentName!
+                                  : _appName,
+                              logoUrl:
+                                  safeHttpsUrl(message.agentAvatarUrl) ??
+                                  _config?.appearance.logoUrl,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              [
+                                if (message.agentName?.trim().isNotEmpty ==
+                                    true)
+                                  message.agentName!,
+                                _appName,
+                              ].join(', '),
+                              style: _theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  _messageTile(message),
+                ],
+              ),
             );
           },
         ),

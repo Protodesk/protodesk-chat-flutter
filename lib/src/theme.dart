@@ -75,8 +75,10 @@ abstract final class ChatTheme {
         ),
       ),
       colorScheme: theme.colorScheme.copyWith(
-        onPrimary:
-            _contrast(primary, Colors.white) >= _contrast(primary, Colors.black)
+        onPrimary: primary == protodeskPrimary
+            ? const Color(0xff062b36)
+            : _contrast(primary, Colors.white) >=
+                  _contrast(primary, Colors.black)
             ? Colors.white
             : Colors.black,
       ),

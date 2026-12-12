@@ -487,10 +487,10 @@ class _MessageBubble extends StatelessWidget {
           : BoxDecoration(
               color: customer ? customerFill : scheme.surfaceContainer,
               borderRadius: BorderRadiusDirectional.only(
-                topStart: Radius.circular(customer ? 16 : 6),
-                topEnd: Radius.circular(customer ? 6 : 16),
-                bottomStart: const Radius.circular(16),
-                bottomEnd: const Radius.circular(16),
+                topStart: const Radius.circular(18),
+                topEnd: const Radius.circular(18),
+                bottomStart: Radius.circular(customer ? 18 : 6),
+                bottomEnd: Radius.circular(customer ? 6 : 18),
               ),
             ),
       child: DefaultTextStyle.merge(
