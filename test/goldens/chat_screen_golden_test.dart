@@ -219,6 +219,7 @@ void main() {
                 {
                   ...conversation(),
                   'subject': 'Where is my order?',
+                  'preview': 'Your order shipped yesterday.',
                   'unreadCount': 2,
                   'updatedAt': '2026-10-21T08:00:00Z',
                 },
@@ -226,6 +227,7 @@ void main() {
                   ...conversation(),
                   'id': 'conv_older',
                   'subject': 'Billing question',
+                  'preview': 'We sent a copy of your receipt.',
                   'status': 'resolved',
                   'updatedAt': '2026-09-30T08:00:00Z',
                 },
