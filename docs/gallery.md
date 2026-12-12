@@ -1,6 +1,6 @@
 # Flutter messenger gallery
 
-The following screenshots use English sample data from the Flutter demo. [Run the demo](../example/README.md#local-demo) to try each flow.
+The following screenshots use English sample data from the Flutter demo. [Watch the 21-second video](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4) or [run the demo](../example/README.md#local-demo) to try each flow.
 
 ## Find a conversation
 
@@ -37,7 +37,3 @@ The following screenshots use English sample data from the Flutter demo. [Run th
 <img src="../screenshots/video-and-voice.png" width="320" alt="A one-minute shelf assembly video and a voice note in English">
 
 This design shows an inline voice player. The SDK currently renders audio as a file chip and video as a play card. Use `onOpenAttachment` to play either in your host app.
-
-## Animated tour
-
-<img src="images/tour.gif" width="320" alt="Home, Messages, product photos, Help articles and a rating form">

@@ -8,9 +8,9 @@
 
 Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-[![Protodesk Chat for Flutter on Android and iOS. Home, a conversation with an agent and the Help Center.](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/flutter-chat.png)](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md)
+[![Protodesk Chat for Flutter demo showing photo replies, Help Center articles and conversation ratings](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.gif)](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4)
 
-[Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
+[Watch the 21-second video](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
 ## What customers can do
 
@@ -36,7 +36,7 @@ flutter run -t lib/main_demo.dart
 
 Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, then reconnect to see Alex reply. Open **Exchanging a pair** to try the rating form. The demo toolbar also changes the brand color, theme and interface language.
 
-[View the animated tour](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/tour.gif) · [Explore all ten screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
+[Explore all ten screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
 
 ## Conversations and feedback
 
