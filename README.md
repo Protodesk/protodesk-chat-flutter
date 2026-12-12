@@ -9,13 +9,13 @@ Android or iOS app. The native Flutter messenger uses your Protodesk Chat App’
 branding and content. Your team replies from the same Protodesk inbox as website chat.
 
 <p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/v0.1.3/screenshots/home.png" width="190" alt="Messenger Home with a Send us a message button and suggested articles">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/v0.1.3/screenshots/conversation.png" width="190" alt="Customer and support agent discussing how to invite a teammate">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/v0.1.3/screenshots/help.png" width="190" alt="Help Center with article search and topic collections">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/v0.1.3/screenshots/dark-conversation.png" width="190" alt="Conversation in dark mode with a PDF from the support agent">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/home.png" width="190" alt="Home with a recent conversation and suggested articles">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png" width="190" alt="Active and previous conversations with unread counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/conversation.png" width="190" alt="Customer and agent discussing an order">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/help.png" width="190" alt="Help Center search and topics">
 </p>
 
-*From left to right, Home, a conversation, the Help Center, and a PDF attachment in dark mode. Captured on a Pixel 7a emulator with sample conversations.*
+*Flutter messenger screens rendered with sample data.*
 
 ## Try the example
 

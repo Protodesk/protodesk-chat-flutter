@@ -1,3 +1,11 @@
+## 0.1.9
+
+- Group active and previous chats, show previews and unread replies, and load older pages automatically.
+- Add a floating New chat action, illustrated empty and recovery screens, and editable pre-chat details.
+- Preserve text drafts while switching chats and show specific attachment validation errors.
+- Display workspace hours, public agent profiles, and satisfaction ratings when the server supplies them.
+- Add English and Indonesian copy, high-contrast styling, and example shortcuts to Home and Messages.
+
 ## 0.1.8
 
 - A video in the conversation is a play card with its size; nothing downloads until it is tapped, and the host's `onOpenAttachment` then plays it. Without that callback the card stays visible but inert.

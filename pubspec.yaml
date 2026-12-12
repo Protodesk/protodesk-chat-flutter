@@ -12,6 +12,8 @@ topics:
 screenshots:
   - description: Messenger Home with suggested Help articles
     path: screenshots/home.png
+  - description: Messages with unread replies and conversation previews
+    path: screenshots/messages.png
   - description: A conversation with a support agent
     path: screenshots/conversation.png
   - description: Help Center search and topic collections
@@ -21,7 +23,7 @@ screenshots:
 platforms:
   android:
   ios:
-version: 0.1.8
+version: 0.1.9
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.38.1'

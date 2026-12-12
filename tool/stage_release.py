@@ -14,7 +14,12 @@ SOURCE_TREES = ('lib', 'android', 'ios', 'example/lib', 'examples/push_adapters/
 # Keep contributor guides and visual comparison fixtures in the checkout.
 PUBLIC_GUIDES = ('docs/guide.md', 'docs/ios-swift-package-manager.md',
                  'docs/presentation-lifecycle.md', 'docs/setup-diagnostics.md')
-EXTRA_FILES = ('assets/fonts/Inter.ttf', 'assets/fonts/Inter-Italic.ttf', 'assets/fonts/OFL.txt', 'example/README.md', 'example/pubspec.yaml', 'examples/push_adapters/README.md', 'examples/push_adapters/pubspec.yaml', 'examples/push_adapters/ios/ChatAPNsBridge.swift')
+MESSENGER_ART = (
+    'home', 'messages', 'help', 'plus', 'empty-conversations',
+    'connection-error', 'no-search-results',
+)
+EXTRA_FILES = tuple(f'assets/messenger/{name}.svg' for name in MESSENGER_ART) + (
+    'assets/fonts/Inter.ttf', 'assets/fonts/Inter-Italic.ttf', 'assets/fonts/OFL.txt', 'example/README.md', 'example/pubspec.yaml', 'examples/push_adapters/README.md', 'examples/push_adapters/pubspec.yaml', 'examples/push_adapters/ios/ChatAPNsBridge.swift')
 SUFFIXES = {'.dart', '.java', '.kt', '.gradle', '.xml', '.swift', '.podspec', '.h', '.m', '.mm', '.md', '.plist', '.xcprivacy'}
 # Repository-relative paths only; absolute GitHub URLs keep pointing at the repository.
 RELATIVE = r'(?<![\w/.-])'

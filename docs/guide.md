@@ -371,9 +371,7 @@ await history.dispose();
 Omit `conversationId` for the conversation list and read `history.conversations`.
 Each controller owns one immutable scope. Concurrent `loadNext()` calls share one
 request; failures retain both loaded rows and the cursor. Empty terminal pages end
-pagination; missing/repeated continuation cursors surface a safe error. The screen
-exposes “Load more conversations”, “Load older messages”, retry, and explicit end
-states. Its reversed, lazy message list appends older rows without moving existing
+pagination; missing/repeated continuation cursors surface a safe error. The messenger requests 20 conversations at a time and fetches the next cursor as the last rows approach the viewport. Pull down on Messages to refresh. A failed page shows a retry action. Its reversed, lazy message list appends older rows without moving existing
 rows; server-confirmed sends enter the controller without discarding older pages.
 
 Page responses merge with realtime by stable server ID and resource timestamp.
@@ -1042,9 +1040,28 @@ chat open/close, and accepted push-open events. The stream is lazy, broadcast,
 and has no replay. See `docs/presentation-lifecycle.md` for custom UI tracking,
 Navigator selection, options, and ownership semantics.
 
-## Messenger UI refinement
+## Messenger customization and migration
 
-The prebuilt messenger uses a compact optional email prompt, a draft-aware send
-control, visible selected navigation and unread conversation states, and a
-localized search-clear action. Starting a conversation stays above the history
-list. See [UI refinement notes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/ui-refinement.md) for the visual changes and verification scope.
+`client.openChat(context)` resumes the current conversation or starts a draft.
+Pass `initialSection: ChatMessengerSection.home` to start on Home or
+`initialSection: ChatMessengerSection.messages` for the inbox. A notification can
+still target `initialConversationId`. Use `ChatTheme.light` or `ChatTheme.dark`
+with `brandColor` and `fontFamily` for host branding. Override
+`ChatText.startConversation` to customize the floating New chat action.
+
+Existing callers can keep their entry points. The messenger holds unsent text in
+memory per conversation while switching threads. Signing out or changing clients
+clears these drafts. Attachment pickers should reject files above 16 MiB with
+`sdk.attachment_too_large` and unsupported formats with `sdk.attachment_unsupported`.
+
+Older servers fall back to conversation status, workspace branding, and connection
+state. Newer servers can return `preview`, `previewContentType`, and
+`firstUnreadMessageId` on conversations, `agentName` and `agentAvatarUrl` on
+agent messages, and `openNow` and `nextOpenAt` in authenticated configuration.
+The messenger displays reopening times in the device’s local time zone.
+
+A resolved or closed conversation with `ratingAvailable` offers feedback. A
+headless client can call `await client.submitRating(id, 5, comment: 'Helpful')`.
+The server stores one score from 1 to 5 and an optional comment up to 1,000 Unicode
+code points. A retry returns the original score. The SDK displays the recorded
+score when `rating` is present.
