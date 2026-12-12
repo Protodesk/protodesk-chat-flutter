@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Talk to our team'), findsOneWidget);
     expect(
-      Theme.of(tester.element(find.byType(FilledButton))).colorScheme,
+      Theme.of(tester.element(find.text('Talk to our team'))).colorScheme,
       brand.colorScheme,
     );
     await tester.pumpWidget(const SizedBox());
