@@ -1,3 +1,10 @@
+## 0.1.8
+
+- A video in the conversation is a play card with its size; nothing downloads until it is tapped, and the host's `onOpenAttachment` then plays it. Without that callback the card stays visible but inert.
+- Files show a name people can read: one a phone or picker generated (`image_picker_…`, `IMG_1234`, a UUID or long id) shows its kind instead, such as "Video" or "Dokumen". The size sits at the end of the chip and no longer gets cut off by a long name.
+- A tapped file or video shows a spinner while it downloads.
+- File sizes use the reader's decimal mark (3,2 MB in Indonesian). New `ChatText` keys: `fileImage`, `fileVideo`, `fileAudio`, `fileDocument`, `fileOther`, `playVideo`, `openFile`.
+
 ## 0.1.7
 
 - Team and automated replies render the website widget's inline markdown: bold, italic, code and https links. The customer's own text stays as typed.

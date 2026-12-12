@@ -17,6 +17,7 @@ import 'history_controller.dart';
 import 'unread_controller.dart';
 import 'send_queue.dart';
 import 'attachments.dart';
+import 'attachment_names.dart';
 import 'configuration.dart';
 import 'help.dart';
 import 'help_controller.dart';
@@ -241,6 +242,9 @@ class _ChatScreenState extends State<ChatMessenger>
   bool _creating = false, _loading = true, _saving = false;
   int _epoch = 0;
   bool _picking = false, _previewing = false;
+
+  /// The attachment being downloaded to open, which shows a spinner.
+  String? _opening;
   bool _reportingRead = false;
   final _readViewport = GlobalKey();
   final _readTiles = <String, GlobalKey>{};
@@ -1120,9 +1124,11 @@ class _ChatScreenState extends State<ChatMessenger>
     if (_previewing) return;
     _previewing = true;
     final epoch = _epoch;
+    if (known == null) setState(() => _opening = attachment.id);
     try {
       final bytes =
           known ?? await widget.client.attachments.download(attachment);
+      if (mounted && _opening != null) setState(() => _opening = null);
       if (!mounted || epoch != _epoch) return;
       if (attachment.contentType.startsWith('image/')) {
         // A scoped dialog is closed on identity change, so decoded pixels do not
@@ -1176,6 +1182,7 @@ class _ChatScreenState extends State<ChatMessenger>
       if (mounted && epoch == _epoch) setState(() => _error = _code(error));
     } finally {
       if (epoch == _epoch) _previewing = false;
+      if (mounted && _opening != null) setState(() => _opening = null);
     }
   }
 
@@ -1333,11 +1340,107 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  Widget _attachmentChip(ChatAttachment attachment, {required bool customer}) =>
-      attachment.contentType.startsWith('image/') &&
-          attachment.status == 'ready'
-      ? _imageAttachment(attachment, customer: customer)
-      : _fileChip(attachment, customer: customer);
+  Widget _attachmentChip(ChatAttachment attachment, {required bool customer}) {
+    if (attachment.status == 'ready') {
+      final type = attachment.contentType.toLowerCase();
+      if (type.startsWith('image/')) {
+        return _imageAttachment(attachment, customer: customer);
+      }
+      if (type.startsWith('video/')) return _videoAttachment(attachment);
+    }
+    return _fileChip(attachment, customer: customer);
+  }
+
+  /// A video is a dark 16:9 card with a play button, its kind and its size.
+  /// Nothing downloads until it is tapped; the host's [onOpenAttachment]
+  /// then plays it (the phone's own player in the Proto Print app).
+  Widget _videoAttachment(ChatAttachment attachment) {
+    final scheme = _theme.colorScheme;
+    final enabled = widget.onOpenAttachment != null;
+    final opening = _opening == attachment.id;
+    final size = _fileSize(attachment.sizeBytes);
+    final caption = _theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onInverseSurface.withValues(alpha: .88),
+      fontSize: 12,
+      height: 1.2,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: _strings.format(ChatText.playVideo, {'size': size}),
+        onTap: enabled && !opening ? () => _preview(attachment) : null,
+        excludeSemantics: true,
+        child: Material(
+          key: ValueKey('attachment-video-${attachment.id}'),
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled && !opening ? () => _preview(attachment) : null,
+            child: SizedBox(
+              width: _thumbnailWidth,
+              height: 124,
+              child: Stack(
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.onInverseSurface.withValues(
+                          alpha: enabled ? .94 : .45,
+                        ),
+                      ),
+                      child: opening
+                          ? SizedBox.square(
+                              key: ValueKey(
+                                'attachment-opening-${attachment.id}',
+                              ),
+                              dimension: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: scheme.inverseSurface,
+                              ),
+                            )
+                          : Icon(
+                              Icons.play_arrow_rounded,
+                              size: 30,
+                              color: scheme.inverseSurface,
+                            ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    start: 12,
+                    end: 12,
+                    bottom: 9,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _strings.text(ChatText.fileVideo),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: caption?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Text(size, style: caption),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _imageAttachment(ChatAttachment attachment, {required bool customer}) {
     final scheme = _theme.colorScheme;
@@ -1427,6 +1530,9 @@ class _ChatScreenState extends State<ChatMessenger>
     final enabled =
         attachment.contentType.startsWith('image/') ||
         widget.onOpenAttachment != null;
+    final opening = _opening == attachment.id;
+    final name = attachmentDisplayName(attachment, _strings);
+    final size = _fileSize(attachment.sizeBytes);
     return Padding(
       padding: EdgeInsets.only(top: padded ? 7 : 0),
       child: SizedBox(
@@ -1459,28 +1565,51 @@ class _ChatScreenState extends State<ChatMessenger>
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          onPressed: enabled ? () => _preview(attachment) : null,
-          child: Text(
-            '↓ ${attachment.filename} · ${_fileSize(attachment.sizeBytes)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            semanticsLabel: _strings.format(ChatText.attachment, {
-              'name': attachment.filename,
-              'size': _strings.number(attachment.sizeBytes),
+          onPressed: enabled && !opening ? () => _preview(attachment) : null,
+          child: Semantics(
+            label: _strings.format(ChatText.openFile, {
+              'name': name,
+              'size': size,
             }),
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 16,
+                  child: opening
+                      ? Padding(
+                          key: ValueKey('attachment-opening-${attachment.id}'),
+                          padding: const EdgeInsets.all(2),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: foreground,
+                          ),
+                        )
+                      : Icon(Icons.download_rounded, size: 16),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  size,
+                  maxLines: 1,
+                  style: TextStyle(color: foreground.withValues(alpha: .7)),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  String _fileSize(int bytes) {
-    if (bytes < 1024) return '${_strings.number(bytes)} B';
-    if (bytes < 1024 * 1024) {
-      return '${_strings.number((bytes / 1024).ceil())} KB';
-    }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
+  String _fileSize(int bytes) => _strings.fileSize(bytes);
 
   bool get _closed => _openConversation?.status == 'closed';
 

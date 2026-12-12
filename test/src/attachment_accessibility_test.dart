@@ -66,7 +66,7 @@ void main() {
       transport.sockets.single.emit('realtime.ready', {'cursor': 'ready'});
       await tester.pumpAndSettle();
       await tester.tap(
-        find.bySemanticsLabel('foto.png (${pixel.length} bita)'),
+        find.bySemanticsLabel('Buka foto.png, ${pixel.length} B'),
       );
       await tester.pumpAndSettle();
       final image = tester.widget<Image>(find.byType(Image));

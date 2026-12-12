@@ -98,7 +98,7 @@ void main() {
       expect(posts, hasLength(2));
       expect(posts[0].body, posts[1].body);
       expect(posts[1].body!['attachmentIds'], ['att_1']);
-      expect(find.text('↓ note.txt · 3 B'), findsOneWidget);
+      expect(find.bySemanticsLabel('Open note.txt, 3 B'), findsOneWidget);
       expect(client.attachments.uploads, isEmpty);
       await tester.pumpWidget(const SizedBox());
       await client.dispose();
@@ -205,6 +205,155 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
   });
+  testWidgets('a team video is a play card that downloads only when tapped', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final transport = FakeTransport();
+    final bytes = Completer<Uint8List>();
+    var downloads = 0;
+    final video = {
+      ...fixtures.readyAttachment(),
+      'contentType': 'video/quicktime',
+      'filename': 'image_picker_524EF43C-AA13-473F-9A57-1C2D3E4F5A6B.mov',
+      'sizeBytes': 3355443,
+    };
+    transport.handler = (call) async {
+      if (call.uri.path.endsWith('/download')) {
+        downloads++;
+        return ChatResponse(200, fixtures.capability());
+      }
+      if (call.method == 'GET' && call.uri.path.endsWith('/messages')) {
+        return ChatResponse(200, {
+          'data': [
+            {
+              ...message(text: ''),
+              'sender': 'agent',
+              'attachments': [video],
+            },
+          ],
+          'hasMore': false,
+        });
+      }
+      return transport.respond(call);
+    };
+    final client = await initializeChat(
+      ChatClientOptions(
+        publicChatAppId: appId,
+        baseUrl: Uri.parse('https://api.example.test'),
+        transport: transport,
+        attachmentTransport: _HeldTransport(bytes.future),
+        attachmentStorageOrigins: {Uri.parse('https://storage.example.test')},
+      ),
+    );
+    final opened = <(String, int)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: ChatLocalizations.localizationsDelegates,
+        supportedLocales: ChatLocalizations.supportedLocales,
+        home: ChatScreen(
+          initialSection: ChatMessengerSection.messages,
+          client: client,
+          onOpenAttachment: (attachment, data) async =>
+              opened.add((attachment.id, data.length)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    transport.sockets.single.emit('realtime.ready', {'cursor': 'boundary'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conv_test')));
+    await tester.pumpAndSettle();
+
+    final card = find.byKey(const ValueKey('attachment-video-att_1'));
+    expect(card, findsOneWidget);
+    expect(find.text('Video'), findsOneWidget);
+    expect(find.text('3,2 MB'), findsOneWidget);
+    expect(find.textContaining('image_picker'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Putar video, 3,2 MB')),
+      findsOneWidget,
+    );
+    expect(downloads, 0);
+
+    await tester.tap(card);
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('attachment-opening-att_1')),
+      findsOneWidget,
+    );
+    await tester.tap(card);
+    await tester.pump();
+    expect(downloads, 1);
+
+    bytes.complete(Uint8List(3355443));
+    await tester.pumpAndSettle();
+    expect(opened, [('att_1', 3355443)]);
+    expect(
+      find.byKey(const ValueKey('attachment-opening-att_1')),
+      findsNothing,
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await client.dispose();
+  });
+  testWidgets('without a host player a team video stays visible but inert', (
+    tester,
+  ) async {
+    final transport = FakeTransport();
+    transport.handler = (call) async {
+      if (call.method == 'GET' && call.uri.path.endsWith('/messages')) {
+        return ChatResponse(200, {
+          'data': [
+            {
+              ...message(text: ''),
+              'sender': 'agent',
+              'attachments': [
+                {
+                  ...fixtures.readyAttachment(),
+                  'contentType': 'video/mp4',
+                  'filename': 'cara.mp4',
+                },
+              ],
+            },
+          ],
+          'hasMore': false,
+        });
+      }
+      return transport.respond(call);
+    };
+    final client = await initializeChat(
+      ChatClientOptions(
+        publicChatAppId: appId,
+        baseUrl: Uri.parse('https://api.example.test'),
+        transport: transport,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          initialSection: ChatMessengerSection.messages,
+          client: client,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    transport.sockets.single.emit('realtime.ready', {'cursor': 'boundary'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conv_test')));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('attachment-video-att_1'));
+    expect(card, findsOneWidget);
+    await tester.tap(card);
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('attachment-opening-att_1')),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await client.dispose();
+  });
   testWidgets('downloaded image preview closes and clears on logout', (
     tester,
   ) async {
@@ -254,13 +403,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('conv_test')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('↓ image.png · 3 B'));
+    await tester.tap(find.text('image.png'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await client.logout();
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('↓ image.png · 3 B'), findsNothing);
+    expect(find.text('image.png'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
   });
@@ -349,4 +498,15 @@ class _PngTransport extends fixtures.BinaryTransport {
     int maxBytes,
     ChatTransferCancellation cancel,
   ) async => png;
+}
+
+class _HeldTransport extends fixtures.BinaryTransport {
+  _HeldTransport(this.bytes);
+  final Future<Uint8List> bytes;
+  @override
+  Future<Uint8List> download(
+    Uri url,
+    int maxBytes,
+    ChatTransferCancellation cancel,
+  ) => bytes;
 }

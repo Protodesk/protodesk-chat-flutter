@@ -170,6 +170,13 @@ enum ChatText {
   startingOver,
   startOverFailed,
   cancel,
+  fileImage,
+  fileVideo,
+  fileAudio,
+  fileDocument,
+  fileOther,
+  playVideo,
+  openFile,
 }
 
 /// UI strings only: customer messages, filenames and server subjects are untouched.
@@ -203,6 +210,15 @@ class ChatLocalizations {
     RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
     (m) => '${m[1]}${locale.languageCode == 'id' ? '.' : ','}',
   );
+
+  /// 512 B, 12 KB, 3.2 MB (3,2 MB in Indonesian).
+  String fileSize(int bytes) {
+    if (bytes < 1024) return '${number(bytes)} B';
+    if (bytes < 1024 * 1024) return '${number((bytes / 1024).ceil())} KB';
+    final megabytes = (bytes / (1024 * 1024)).toStringAsFixed(1);
+    return '${locale.languageCode == 'id' ? megabytes.replaceAll('.', ',') : megabytes} MB';
+  }
+
   String format(ChatText key, Map<String, String> arguments) {
     return text(key).replaceAllMapped(
       RegExp(r'\{(\w+)\}'),
@@ -459,6 +475,13 @@ const _en = <ChatText, String>{
   ChatText.startingOver: 'Starting over…',
   ChatText.startOverFailed: 'We could not confirm the reset. Your chat identity has not been cleared.',
   ChatText.cancel: 'Cancel',
+  ChatText.fileImage: 'Image',
+  ChatText.fileVideo: 'Video',
+  ChatText.fileAudio: 'Audio',
+  ChatText.fileDocument: 'Document',
+  ChatText.fileOther: 'File',
+  ChatText.playVideo: 'Play video, {size}',
+  ChatText.openFile: 'Open {name}, {size}',
 };
 const _id = <ChatText, String>{
   ChatText.support: 'Bantuan',
@@ -641,6 +664,13 @@ const _id = <ChatText, String>{
   ChatText.startingOver: 'Memulai ulang…',
   ChatText.startOverFailed: 'Pengaturan ulang belum dapat dikonfirmasi. Identitas percakapan Anda belum dihapus.',
   ChatText.cancel: 'Batal',
+  ChatText.fileImage: 'Gambar',
+  ChatText.fileVideo: 'Video',
+  ChatText.fileAudio: 'Audio',
+  ChatText.fileDocument: 'Dokumen',
+  ChatText.fileOther: 'File',
+  ChatText.playVideo: 'Putar video, {size}',
+  ChatText.openFile: 'Buka {name}, {size}',
 };
 
 // Help content may be served in Thai even when the host app uses English.
