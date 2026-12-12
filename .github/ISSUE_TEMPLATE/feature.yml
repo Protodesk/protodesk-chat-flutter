@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a messenger or integration improvement.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the customer or developer workflow using sample data.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should the SDK support that workflow?
+      description: Include any current workaround or proposed API.
+    validations:
+      required: true

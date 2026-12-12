@@ -1,0 +1,23 @@
+name: Bug report
+description: Report unexpected behavior in the Flutter SDK.
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: SDK, Flutter and OS versions
+      placeholder: protodesk_chat 0.1.10, Flutter 3.47.5, Android 15
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example using sample data. Remove credentials and customer information.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

@@ -1,44 +1,95 @@
 # Protodesk Chat for Flutter
 
 [![pub.dev](https://img.shields.io/pub/v/protodesk_chat.svg)](https://pub.dev/packages/protodesk_chat)
+[![pub points](https://img.shields.io/pub/points/protodesk_chat)](https://pub.dev/packages/protodesk_chat/score)
+[![Downloads](https://img.shields.io/pub/dm/protodesk_chat)](https://pub.dev/packages/protodesk_chat)
 [![SDK checks](https://github.com/Protodesk/protodesk-chat-flutter/actions/workflows/checks.yml/badge.svg)](https://github.com/Protodesk/protodesk-chat-flutter/actions/workflows/checks.yml)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/LICENSE)
 
-Let customers message your team and search your published Help Center inside your
-Android or iOS app. The native Flutter messenger uses your Protodesk Chat App’s
-branding and content. Your team replies from the same Protodesk inbox as website chat.
+Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-<p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/home.png" width="190" alt="Home with a recent conversation and suggested articles">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png" width="190" alt="Active and previous conversations with unread counts">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/conversation.png" width="190" alt="Customer and agent discussing an order">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/help.png" width="190" alt="Help Center search and topics">
-</p>
+[![Protodesk Chat for Flutter on Android and iOS. Home, a conversation with an agent and the Help Center.](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.png)](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md)
 
-*Flutter messenger screens rendered with sample data.*
+[Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
-## Try the example
+## What customers can do
 
-From a checkout, start the anonymous example on an Android or iOS device or emulator.
-Enter your HTTPS API origin and public Chat App ID, then choose the first-use
-option to create a visitor. The example also has a signed-in flow and a native
-file picker. [Example app and setup](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example)
+| In the messenger | In your app |
+| --- | --- |
+| Resume conversations, keep drafts and load older messages | Open Home, Messages, Help or a specific conversation |
+| Send text offline and retry when the connection returns | Enable secure persistence to recover queued text after restart |
+| Share files and preview images | Connect a native picker and your own file viewer |
+| Search published Help articles and rate resolved chats | Configure Help and feedback in your workspace |
+| Read replies in a branded, accessible interface | Choose light or dark mode, English or Indonesian, and custom colors |
+| Follow a notification back to a conversation | Integrate FCM, APNs or OneSignal with the sample adapters |
+
+## Try the demo
+
+Run the sample on Android or iOS with Flutter 3.38.1 or later. The demo runs in memory and needs no account, API key or backend.
 
 ```sh
-cd example
+git clone https://github.com/Protodesk/protodesk-chat-flutter.git
+cd protodesk-chat-flutter/example
 flutter pub get
-flutter run -t lib/main_anonymous.dart
+flutter run -t lib/main_demo.dart
 ```
+
+Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, then reconnect to see Alex reply. Open **Returning a lamp** to try the rating form. The demo toolbar also changes the brand color, theme and interface language.
+
+[View the animated tour](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/tour.gif) · [Explore all eight screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
+
+## Screenshots
+
+<p>
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png" width="31%" alt="Active and resolved conversations with unread counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png" width="31%" alt="A receipt shared in chat">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png" width="31%" alt="Rating a resolved conversation">
+</p>
 
 ## Add chat to your app
 
-Requires Flutter 3.38.1 or later, Dart 3.10.0 or later in the 3.x series, and
-Android API 24+ or iOS 13+. On Android, declare `android.permission.INTERNET` in
-the app’s main manifest. For secure session storage, configure Android backup
-exclusions and iOS Keychain entitlements. [Native host configuration](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#native-host-configuration)
-
 ```sh
 flutter pub add protodesk_chat
+```
+
+Requires Dart 3.10 or later in the 3.x series, Flutter 3.38.1+, Android API 24+ or iOS 13+. Declare `android.permission.INTERNET` in your main Android manifest. For secure persistence, configure Android backup exclusions and iOS Keychain entitlements. [Native host configuration](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#native-host-configuration)
+
+### Open chat for a visitor
+
+Create one client for the current visitor and reuse it across support buttons. This minimal example keeps the session in memory. Use [secure storage and recovery](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#secure-persistence-and-recovery) for returning visitors.
+
+```dart
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:protodesk_chat/protodesk_chat_ui.dart';
+
+Future<ProtodeskChatClient> connectVisitor(String publicChatAppId) {
+  return initializeChat(ChatClientOptions(
+    baseUrl: Uri.parse('https://api.protodesk.io'),
+    publicChatAppId: publicChatAppId,
+    platform: Platform.operatingSystem,
+  ));
+}
+
+Widget supportButton(BuildContext context, ProtodeskChatClient client) {
+  return FilledButton(
+    onPressed: () => client.openChat(context),
+    child: const Text('Contact support'),
+  );
+}
+```
+
+### Customize the messenger
+
+The messenger follows your workspace branding by default. To override the theme and language for one launch, pass them to `openChat`.
+
+```dart
+await client.openChat(
+  context,
+  initialSection: ChatMessengerSection.home,
+  theme: ChatTheme.light(brandColor: const Color(0xFF00A5D1)),
+  localizations: ChatLocalizations(const Locale('en')),
+);
 ```
 
 ### Connect a signed-in customer
@@ -89,7 +140,8 @@ ChatLauncherButton(
 
 To open Help directly, call `client.openHelpCenter(context)`. Reusing the same
 client and navigator lets customers close and reopen chat with their screen and
-unsent draft intact, or return to the Help article they were reading. Keep one client per signed-in account and share any in-flight initialization
+unsent draft intact, or return to the Help article they were reading.
+Keep one client per signed-in account and share any in-flight initialization
 between callers.
 
 When the customer signs out, their app login expires, or they switch accounts,
@@ -100,6 +152,8 @@ clean up that client before showing Support to the next customer.
 
 ## Integration guides
 
+Start with the [Flutter recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) for navigation, unread badges, customer identity, push and custom interfaces.
+
 | Task | Guide |
 | --- | --- |
 | Queue messages offline and recover sends after restart | [Offline sending](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#optimistic-text-sends-and-bounded-offline-queue) |
@@ -108,7 +162,9 @@ clean up that client before showing Support to the next customer.
 | Set the theme or use English and Indonesian UI strings | [Appearance and localization](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#themes-language-and-accessibility) |
 | Build a custom interface with `protodesk_chat.dart` | [Client integration guide](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md) |
 
-## Development
+## Support and development
+
+[Report a bug](https://github.com/Protodesk/protodesk-chat-flutter/issues/new/choose) or [request a feature](https://github.com/Protodesk/protodesk-chat-flutter/issues/new/choose). Include a minimal reproduction with sample data. Remove tokens, customer messages and personal information.
 
 For local checks, screenshot updates, and release validation, see
 [Contributing](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/CONTRIBUTING.md).

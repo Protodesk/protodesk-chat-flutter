@@ -1,5 +1,5 @@
 name: protodesk_chat
-description: Customer support chat SDK for Flutter with secure sessions, realtime messaging, attachments, push integration, and accessible localized UI.
+description: In-app customer support for Flutter on Android and iOS with real-time chat, a searchable Help Center, offline messaging, attachments and push integration.
 homepage: https://protodesk.io
 repository: https://github.com/Protodesk/protodesk-chat-flutter
 issue_tracker: https://github.com/Protodesk/protodesk-chat-flutter/issues
@@ -16,14 +16,20 @@ screenshots:
     path: screenshots/messages.png
   - description: A conversation with a support agent
     path: screenshots/conversation.png
+  - description: Downloading a receipt shared by a support agent
+    path: screenshots/attachments.png
   - description: Help Center search and topic collections
     path: screenshots/help.png
-  - description: A PDF attachment in a dark conversation
+  - description: Rating a resolved conversation with an optional comment
+    path: screenshots/rating.png
+  - description: A message queued while the customer is offline
+    path: screenshots/offline.png
+  - description: Order tracking conversation in dark mode
     path: screenshots/dark-conversation.png
 platforms:
   android:
   ios:
-version: 0.1.9
+version: 0.1.10
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.38.1'
