@@ -19,6 +19,7 @@ MESSENGER_ART = (
     'connection-error', 'no-search-results',
 )
 EXTRA_FILES = tuple(f'assets/messenger/{name}.svg' for name in MESSENGER_ART) + (
+    'example/assets/green-sneakers.jpg',
     'assets/fonts/Inter.ttf', 'assets/fonts/Inter-Italic.ttf', 'assets/fonts/OFL.txt', 'example/README.md', 'example/pubspec.yaml', 'examples/push_adapters/README.md', 'examples/push_adapters/pubspec.yaml', 'examples/push_adapters/ios/ChatAPNsBridge.swift')
 SUFFIXES = {'.dart', '.java', '.kt', '.gradle', '.xml', '.swift', '.podspec', '.h', '.m', '.mm', '.md', '.plist', '.xcprivacy'}
 # Repository-relative paths only; absolute GitHub URLs keep pointing at the repository.

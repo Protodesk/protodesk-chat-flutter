@@ -8,7 +8,7 @@
 
 Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-[![Protodesk Chat for Flutter on Android and iOS. Home, a conversation with an agent and the Help Center.](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.png)](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md)
+[![Protodesk Chat for Flutter on Android and iOS. Home, a conversation with an agent and the Help Center.](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/flutter-chat.png)](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md)
 
 [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
@@ -34,16 +34,26 @@ flutter pub get
 flutter run -t lib/main_demo.dart
 ```
 
-Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, then reconnect to see Alex reply. Open **Returning a lamp** to try the rating form. The demo toolbar also changes the brand color, theme and interface language.
+Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, then reconnect to see Alex reply. Open **Exchanging a pair** to try the rating form. The demo toolbar also changes the brand color, theme and interface language.
 
-[View the animated tour](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/tour.gif) · [Explore all eight screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
+[View the animated tour](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/tour.gif) · [Explore all ten screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
 
-## Screenshots
+## Conversations and feedback
 
 <p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png" width="31%" alt="Active and resolved conversations with unread counts">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png" width="31%" alt="A receipt shared in chat">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png" width="31%" alt="Rating a resolved conversation">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png?v=010-2" width="31%" alt="Active and resolved conversations with unread counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png?v=010-2" width="31%" alt="A sneaker photo shared in chat">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png?v=010-2" width="31%" alt="Rating a resolved conversation">
+</p>
+
+## Help Center
+
+Explore five collections and 15 working articles in the demo. Open **Orders and delivery → Track your order** to see step-by-step instructions and related answers.
+
+<p>
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/help.png?v=010-2" width="31%" alt="Five Help Center collections with article counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/collection.png?v=010-2" width="31%" alt="Orders and delivery articles">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/article.png?v=010-2" width="31%" alt="Tracking instructions and related articles">
 </p>
 
 ## Add chat to your app

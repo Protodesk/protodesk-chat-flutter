@@ -10,15 +10,21 @@ These are Flutter renders of the local demo with English sample data. [Run the d
 
 ## Talk to the team
 
-| An order update from Alex | A downloadable receipt |
+| An order update from Alex | Choosing a color and size |
 | --- | --- |
-| ![An order update from Alex](../screenshots/conversation.png) | ![A downloadable receipt](../screenshots/attachments.png) |
+| ![An order update from Alex](../screenshots/conversation.png) | ![Choosing a color and size](../screenshots/attachments.png) |
 
-## Get an answer and leave feedback
+## Browse the Help Center
 
-| Search and browse Help | Rate a resolved conversation |
+| Five collections | Orders and delivery |
 | --- | --- |
-| ![Search and browse Help](../screenshots/help.png) | ![Rate a resolved conversation](../screenshots/rating.png) |
+| ![Help topics](../screenshots/help.png) | ![All five shipping articles](../screenshots/collection.png) |
+
+## Read an article and leave feedback
+
+| Order tracking instructions | Rate a resolved conversation |
+| --- | --- |
+| ![Order tracking instructions](../screenshots/article.png) | ![Rate a resolved conversation](../screenshots/rating.png) |
 
 ## Offline and dark mode
 
@@ -28,4 +34,4 @@ These are Flutter renders of the local demo with English sample data. [Run the d
 
 ## Animated tour
 
-<img src="images/tour.gif" width="320" alt="Home, Messages, order tracking and a rating form">
+<img src="images/tour.gif" width="320" alt="Home, Messages, product photos, Help articles and a rating form">

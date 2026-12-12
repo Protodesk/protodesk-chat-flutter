@@ -7,8 +7,8 @@ The demo routes API calls, socket events and file transfers to memory. Restart i
 
 - Open **Messages → Where is my order?** and send a message. Alex replies automatically.
 - Tap the Wi-Fi control, send another message, then reconnect to flush the queue.
-- Open **Receipt for order #2291** to read a text attachment. The paperclip lets you pick a local file. Images use the SDK preview. The demo shows metadata for other binary files.
-- Open **Returning a lamp** to submit a rating, or search Help for `receipt`.
+- Open **Forest green sneakers** to preview the product photo. The paperclip lets you pick a local file. Images use the SDK preview. The demo shows metadata for other binary files.
+- Open **Exchanging a pair** to submit a rating, or search Help for `receipt`.
 - Use the bottom controls to change the theme, brand color and interface language. Sample conversations and articles are in English.
 
 ## Connect to a workspace
@@ -121,3 +121,7 @@ Native adapter/UI integration tests are in `integration_test/chat_native_test.da
 Run them with `flutter test integration_test/chat_native_test.dart -d <device-id>`;
 run `integration_test/protected_files_test.dart` separately on physical hardware;
 see [testing guide](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/testing.md) for coverage and device acceptance limits.
+
+## Demo photography
+
+Green sneakers by [George Dumitrache](https://unsplash.com/photos/green-and-white-nike-low-top-sneakers-1VOABwgl0Ek), used under the [Unsplash License](https://unsplash.com/license).

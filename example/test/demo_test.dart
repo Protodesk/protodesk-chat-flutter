@@ -5,6 +5,7 @@ import 'package:protodesk_chat_example/demo_transport.dart';
 import 'package:protodesk_chat_example/main_demo.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'sample Help, file downloads and ratings use the local transport',
     () async {
@@ -18,12 +19,18 @@ void main() {
       final results = await client.listHelpArticles(query: 'receipt');
       final article = await client.getHelpArticle(results.data.single.id);
       expect(article.title, 'Download a receipt');
-      final history = await client.listMessages('receipt');
-      final receipt = history.data
+      final shipping = await client.listHelpArticles(collectionId: 'shipping');
+      expect(shipping.data, hasLength(5));
+      expect(
+        (await client.getHelpArticle('tracking')).relatedArticles,
+        hasLength(4),
+      );
+      final history = await client.listMessages('photo');
+      final photo = history.data
           .expand((message) => message.attachments)
           .single;
-      final bytes = await client.attachments.download(receipt);
-      expect(bytes.length, receipt.sizeBytes);
+      final bytes = await client.attachments.download(photo);
+      expect(bytes.length, photo.sizeBytes);
       expect(await client.submitRating('returns', 5), 5);
       expect((await client.getConversation('returns')).rating, 5);
     },

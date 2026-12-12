@@ -14,18 +14,18 @@ screenshots:
     path: screenshots/home.png
   - description: Messages with unread replies and conversation previews
     path: screenshots/messages.png
-  - description: A conversation with a support agent
-    path: screenshots/conversation.png
-  - description: Downloading a receipt shared by a support agent
+  - description: An agent shares a product photo and helps a customer choose a size
     path: screenshots/attachments.png
   - description: Help Center search and topic collections
     path: screenshots/help.png
+  - description: Five articles in the Orders and delivery collection
+    path: screenshots/collection.png
+  - description: Order tracking guide with numbered steps and related articles
+    path: screenshots/article.png
   - description: Rating a resolved conversation with an optional comment
     path: screenshots/rating.png
   - description: A message queued while the customer is offline
     path: screenshots/offline.png
-  - description: Order tracking conversation in dark mode
-    path: screenshots/dark-conversation.png
 platforms:
   android:
   ios:

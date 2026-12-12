@@ -2,29 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:protodesk_chat/protodesk_chat.dart';
+
+import 'demo_help.dart';
 
 const _appId = 'chat_test_abcdefghijklmnopqrstuvwxyz';
 final _origin = Uri.parse('https://demo.invalid');
-const _receipt = 'Order #2291\nOak shelf × 1\nTotal paid: \$48.00';
-const _articles = {
-  'tracking': (
-    'Track your order',
-    'Open **Orders**, select your order and tap **Track shipment**. Tracking can take up to 24 hours to appear.',
-  ),
-  'returns': (
-    'Return an item',
-    'Open **Orders** and choose **Start a return** within 30 days of delivery. We’ll email you a shipping label.',
-  ),
-  'billing': (
-    'Download a receipt',
-    'Choose an order and tap **Download receipt**. You can also ask our team for a copy in Messages.',
-  ),
-};
 typedef _Json = Map<String, dynamic>;
 
-Future<ProtodeskChatClient> createDemoClient() {
-  final transport = DemoTransport();
+Future<ProtodeskChatClient> createDemoClient() async {
+  final photo = await rootBundle.load('assets/green-sneakers.jpg');
+  final transport = DemoTransport(Uint8List.sublistView(photo));
   return initializeChat(
     ChatClientOptions(
       publicChatAppId: _appId,
@@ -38,24 +27,83 @@ Future<ProtodeskChatClient> createDemoClient() {
 
 /// All requests, file transfers and realtime events stay in this process.
 class DemoTransport implements ChatTransport, ChatAttachmentTransport {
-  DemoTransport() {
-    _addChat('returns', 'Returning a lamp', 3);
-    _addMessage('returns', 'Can I return a lamp I ordered last week?');
+  DemoTransport(Uint8List photo) {
+    _files['sneakers'] = photo;
+    _metadata['sneakers'] = {
+      'filename': 'Forest-green.jpg',
+      'contentType': 'image/jpeg',
+    };
+    for (final (id, subject, question, answer, days) in [
+      (
+        'gift',
+        'Gift card balance',
+        'Can I split my payment?',
+        'Yes, apply your gift card first and pay the rest by card.',
+        14,
+      ),
+      (
+        'address',
+        'Change delivery address',
+        'Could you update my address?',
+        'All set. Your order will go to the new address.',
+        10,
+      ),
+      (
+        'care',
+        'Cleaning canvas shoes',
+        'Can I wash canvas sneakers?',
+        'Use a soft brush and mild soap, then air dry.',
+        7,
+      ),
+      (
+        'refund',
+        'Refund for order #2185',
+        'Has my return arrived?',
+        'Your refund is on its way to your original card.',
+        5,
+      ),
+    ]) {
+      _addChat(id, subject, days);
+      _addMessage(id, question);
+      _addMessage(id, answer, agent: true);
+      _chats[id]!.addAll({'status': 'resolved', 'ratingAvailable': true});
+    }
+    _addChat('returns', 'Exchanging a pair', 3);
+    _addMessage('returns', 'Can I exchange my sneakers for a size 9?');
     _addMessage(
       'returns',
-      'Yes, you have 30 days. I just emailed your return label.',
+      'Yes! I’ve reserved a size 9 and emailed your return label.',
       agent: true,
     );
     _addMessage('returns', 'Got it. Thank you!');
     _chats['returns']!.addAll({'status': 'resolved', 'ratingAvailable': true});
-    _addChat('receipt', 'Receipt for order #2291', 1);
-    _addMessage('receipt', 'Could I get a copy of my receipt?');
+    _addChat('fit', 'Finding the right size', 2);
+    _addMessage('fit', 'I’m between two sizes. Which one should I get?');
     _addMessage(
-      'receipt',
-      'Of course! Here’s your receipt for the oak shelf.',
+      'fit',
+      'What’s your usual size and which style are you looking at?',
       agent: true,
-      files: [_file('receipt')],
     );
+    _addChat('photo', 'Forest green sneakers', 1);
+    _addMessage('photo', 'Hi! Do the canvas lows come in a darker green?');
+    _addMessage(
+      'photo',
+      'Yes! We just got a new color in this week.',
+      agent: true,
+    );
+    _addMessage(
+      'photo',
+      'Here’s **Forest Green** in natural light.',
+      agent: true,
+      files: [_file('sneakers')],
+    );
+    _addMessage('photo', 'Love these! Do you have a size 9?');
+    _addMessage(
+      'photo',
+      'We do. Choose **Forest Green** and **US 9** on the product page.',
+      agent: true,
+    );
+    _chats['photo']!['unreadCount'] = 1;
     _addChat('order', 'Where is my order?', 0);
     _addMessage('order', 'I placed an order on Monday.');
     _addMessage(
@@ -63,13 +111,10 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
       'I can check that for you. Could you send me the order number?',
       agent: true,
     );
+    _addMessage('order', 'It’s #2291. Have my sneakers shipped yet?');
     _addMessage(
       'order',
-      'Thanks! Has my oak shelf shipped yet? My order number is #2291.',
-    );
-    _addMessage(
-      'order',
-      'Hi Sam! Your shelf shipped yesterday afternoon.',
+      'Thanks, Sam! Your pair shipped yesterday afternoon.',
       agent: true,
     );
     _addMessage(
@@ -81,7 +126,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
   }
   final _chats = <String, _Json>{};
   final _history = <String, List<_Json>>{};
-  final _files = <String, Uint8List>{'receipt': utf8.encode(_receipt)};
+  final _files = <String, Uint8List>{};
   final _metadata = <String, _Json>{};
   final _pending = <Timer>{};
   _DemoSocket? _socket;
@@ -104,9 +149,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
 
   _Json _file(String id) => {
     'id': id,
-    'filename': 'Receipt-2291.txt',
-    'contentType': 'text/plain',
-    ...?_metadata[id],
+    ..._metadata[id]!,
     'sizeBytes': _files[id]!.length,
     'status': 'ready',
   };
@@ -137,7 +180,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
     };
     _history[id]!.add(message);
     chat.addAll({
-      'preview': text.isEmpty ? 'Attachment' : text,
+      'preview': text.isEmpty ? 'Attachment' : text.replaceAll('**', ''),
       'updatedAt': at,
     });
     return message;
@@ -170,60 +213,6 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
     'hasMore': false,
     'nextCursor': null,
   });
-  ChatResponse _help(Uri uri) {
-    final locale = uri.queryParameters['locale'] ?? 'en';
-    const topic = {
-      'id': 'orders',
-      'slug': 'orders',
-      'name': 'Orders and returns',
-    };
-    final articles = [
-      for (final entry in _articles.entries)
-        <String, dynamic>{
-          'id': entry.key,
-          'slug': entry.key,
-          'title': entry.value.$1,
-          'excerpt': entry.value.$2.replaceAll('**', ''),
-          'collection': topic,
-          'locale': 'en',
-          'updatedAt': '2026-10-25T00:00:00Z',
-          'position': 0,
-        },
-    ];
-    final last = uri.pathSegments.last;
-    if (last == 'help-center') {
-      return ChatResponse(200, {
-        'name': 'Acme Help',
-        'description': 'Find answers about your orders, delivery and returns.',
-        'defaultLocale': 'en',
-        'activeLocale': locale,
-        'availableLocales': ['en', 'id'],
-        'collections': [
-          {
-            ...topic,
-            'position': 0,
-            'articleCount': articles.length,
-            'description': 'Shipping, returns and receipts',
-          },
-        ],
-        'featuredArticles': articles,
-      });
-    }
-    if (last == 'articles') {
-      final query = (uri.queryParameters['query'] ?? '').toLowerCase();
-      return _page(
-        articles.where(
-          (a) => '${a['title']} ${a['excerpt']}'.toLowerCase().contains(query),
-        ),
-      );
-    }
-    return ChatResponse(200, {
-      ...articles.firstWhere((a) => a['id'] == last),
-      'bodyMarkdown': _articles[last]!.$2,
-      'relatedArticles': [],
-    });
-  }
-
   @override
   Future<ChatResponse> request(
     String method,
@@ -244,7 +233,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
         'accessExpiresAt': expiry,
       });
     }
-    if (parts.contains('help-center')) return _help(uri);
+    if (parts.contains('help-center')) return demoHelp(uri);
     if (parts.contains('attachments')) {
       if (last == 'uploads') {
         final id = 'file_${++_sequence}';
