@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'client.dart';
 import 'models.dart';
@@ -1865,7 +1866,10 @@ class _ChatScreenState extends State<ChatMessenger>
             onPressed: widget.onClose,
             icon: const ChatWidgetIcon(ChatGlyph.close, size: 22),
           );
-    final brand = _BrandMark(logoUrl: _config?.appearance.logoUrl);
+    final brand = _BrandMark(
+      name: _appName,
+      logoUrl: _config?.appearance.logoUrl,
+    );
     final header = thread
         ? _MessengerHeader(
             title: _appName,
@@ -1959,7 +1963,7 @@ class _ChatScreenState extends State<ChatMessenger>
                     ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                     child: _navigation(),
                   ),
                 )
@@ -2152,7 +2156,7 @@ class _ChatScreenState extends State<ChatMessenger>
 
   Widget _navigation() {
     final unread = _unread?.isStale == false ? _unread?.count ?? 0 : 0;
-    const messageIcon = ChatWidgetIcon(ChatGlyph.message, size: 21);
+    const messageIcon = _MessengerIcon('messages');
     final messagesIcon = unread > 0
         ? Badge(
             backgroundColor: const Color(0xffdc2626),
@@ -2182,14 +2186,14 @@ class _ChatScreenState extends State<ChatMessenger>
     }
 
     return NavigationBar(
-      height: 54,
+      height: 56,
       labelPadding: EdgeInsets.zero,
       selectedIndex: sections.indexOf(_visibleSection),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       onDestinationSelected: select,
       destinations: [
         NavigationDestination(
-          icon: const ChatWidgetIcon(ChatGlyph.home, size: 21),
+          icon: const _MessengerIcon('home'),
 
           label: _text(ChatText.home),
         ),
@@ -2203,7 +2207,7 @@ class _ChatScreenState extends State<ChatMessenger>
         ),
         if (sections.contains(ChatMessengerSection.help))
           NavigationDestination(
-            icon: const ChatWidgetIcon(ChatGlyph.help, size: 21),
+            icon: const _MessengerIcon('help'),
 
             label: _text(ChatText.help),
           ),
@@ -2286,7 +2290,10 @@ class _ChatScreenState extends State<ChatMessenger>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _HomeIntro(
-                  brand: _BrandMark(logoUrl: _config?.appearance.logoUrl),
+                  brand: _BrandMark(
+                    name: _appName,
+                    logoUrl: _config?.appearance.logoUrl,
+                  ),
                   name: _appName,
                   status: _ConnectionStatus(
                     widget.client.connectionState,
@@ -2567,7 +2574,11 @@ class _ChatScreenState extends State<ChatMessenger>
             subtitle,
             if (unread != null) strings.unread(conversation.unreadCount),
           ].join(', '),
-          brand: _BrandMark(logoUrl: _config?.appearance.logoUrl, size: 40),
+          brand: _BrandMark(
+            name: _appName,
+            logoUrl: _config?.appearance.logoUrl,
+            size: 40,
+          ),
           onTap: () => _enterConversation(conversation),
         );
       },

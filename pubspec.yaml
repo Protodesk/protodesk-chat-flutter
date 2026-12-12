@@ -30,6 +30,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_svg: ^2.3.0
   crypto: ^3.0.7
   flutter_secure_storage: ^11.2.0
 dev_dependencies:
@@ -37,6 +38,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 flutter:
+  assets:
+    - assets/messenger/
   fonts:
     - family: Inter
       fonts:

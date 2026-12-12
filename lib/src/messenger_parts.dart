@@ -4,9 +4,35 @@ part of 'chat_screen.dart';
 // widget (protodesk-web/src/widget) using Material colour roles, so host and
 // Chat App brands stay legible in light and dark.
 
-/// Configured HTTPS logo, with the website's P mark as its fallback.
+class _MessengerIcon extends StatelessWidget {
+  const _MessengerIcon(this.asset);
+  final String asset;
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/messenger/$asset.svg',
+    package: 'protodesk_chat',
+    width: 22,
+    height: 22,
+    colorFilter: ColorFilter.mode(
+      IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+      BlendMode.srcIn,
+    ),
+    excludeFromSemantics: true,
+  );
+}
+
+Widget _illustration(String asset) => SvgPicture.asset(
+  'assets/messenger/$asset.svg',
+  package: 'protodesk_chat',
+  width: 200,
+  height: 150,
+  excludeFromSemantics: true,
+);
+
+/// Use the workspace initial when no logo is available.
 class _BrandMark extends StatelessWidget {
-  const _BrandMark({this.logoUrl, this.size = 36});
+  const _BrandMark({this.logoUrl, this.size = 40, this.name = ''});
+  final String name;
   final Uri? logoUrl;
   final double size;
 
@@ -17,7 +43,7 @@ class _BrandMark extends StatelessWidget {
     final extent = scaled.scale(size);
     final initial = Center(
       child: Text(
-        'P',
+        name.trim().isEmpty ? 'P' : name.trim().characters.first.toUpperCase(),
         style: TextStyle(
           color: scheme.onPrimaryContainer,
           fontWeight: FontWeight.w700,
@@ -78,9 +104,14 @@ class _MessengerHeader extends StatelessWidget {
         ),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
+        constraints: const BoxConstraints(minHeight: 60),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            leading == null ? 20 : 6,
+            6,
+            8,
+            6,
+          ),
           child: Row(
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 8)],
@@ -96,9 +127,11 @@ class _MessengerHeader extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style:
+                            (brand == null
+                                    ? theme.textTheme.titleLarge
+                                    : theme.textTheme.titleMedium)
+                                ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                     ?status,
