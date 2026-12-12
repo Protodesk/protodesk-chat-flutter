@@ -1,6 +1,6 @@
 # Flutter messenger gallery
 
-These are Flutter renders of the local demo with English sample data. [Run the demo](../example/README.md#local-demo) to try each flow.
+The following screenshots use English sample data from the Flutter demo. [Run the demo](../example/README.md#local-demo) to try each flow.
 
 ## Find a conversation
 
@@ -31,6 +31,12 @@ These are Flutter renders of the local demo with English sample data. [Run the d
 | A queued message | Dark theme |
 | --- | --- |
 | ![A queued message](../screenshots/offline.png) | ![Dark theme](../screenshots/dark-conversation.png) |
+
+## Video and voice design preview
+
+<img src="../screenshots/video-and-voice.png" width="320" alt="A one-minute shelf assembly video and a voice note in English">
+
+This design shows an inline voice player. The SDK currently renders audio as a file chip and video as a play card. Use `onOpenAttachment` to play either in your host app.
 
 ## Animated tour
 

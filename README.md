@@ -41,10 +41,12 @@ Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, 
 ## Conversations and feedback
 
 <p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/messages.png?v=010-2" width="31%" alt="Active and resolved conversations with unread counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/video-and-voice.png" width="31%" alt="Design preview of a video tutorial and a voice reply">
   <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png?v=010-2" width="31%" alt="A sneaker photo shared in chat">
   <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png?v=010-2" width="31%" alt="Rating a resolved conversation">
 </p>
+
+The first image is a design preview of inline voice playback. The SDK displays a video card and an audio file chip. Connect `onOpenAttachment` to your app’s media player.
 
 ## Help Center
 

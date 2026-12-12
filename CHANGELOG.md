@@ -2,7 +2,7 @@
 
 - Run `flutter run -t lib/main_demo.dart` from the example directory to explore sample chats and Help without credentials.
 - Simulate replies and offline recovery, try attachments and ratings, and switch languages, themes and brand colors.
-- Show a photo conversation, five Help collections and 15 articles in the demo. Add eight pub.dev screenshots and integration recipes for navigation, unread badges, identity and notifications.
+- Show a photo conversation, five Help collections and 15 articles in the demo. Add a gallery with an English video and voice design preview and integration recipes for navigation, unread badges, identity and notifications.
 
 ## 0.1.9
 

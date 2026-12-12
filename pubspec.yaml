@@ -12,8 +12,8 @@ topics:
 screenshots:
   - description: Messenger Home with suggested Help articles
     path: screenshots/home.png
-  - description: Messages with unread replies and conversation previews
-    path: screenshots/messages.png
+  - description: Video and voice design preview. The host app handles playback.
+    path: screenshots/video-and-voice.png
   - description: An agent shares a product photo and helps a customer choose a size
     path: screenshots/attachments.png
   - description: Help Center search and topic collections
