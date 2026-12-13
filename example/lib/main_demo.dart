@@ -48,6 +48,12 @@ class _DemoAppState extends State<DemoApp> {
             theme: theme,
             initialSection: ChatMessengerSection.home,
             attachmentPicker: pickChatAttachment,
+            attachmentOptions: ChatAttachmentOptions(
+              camera: takePhoto,
+              photos: choosePhoto,
+              recentFiles:
+                  (widget.client.options.transport as DemoTransport).samples,
+            ),
             onOpenAttachment: (file, bytes) => showDialog<void>(
               context: context,
               builder: (context) => AlertDialog(

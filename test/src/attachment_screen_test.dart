@@ -177,11 +177,17 @@ void main() {
         attachmentStorageOrigins: {Uri.parse('https://storage.example.test')},
       ),
     );
+    final saved = <Uint8List>[];
     await tester.pumpWidget(
       MaterialApp(
         home: ChatScreen(
           initialSection: ChatMessengerSection.messages,
           client: client,
+          attachmentOptions: ChatAttachmentOptions(
+            onSaveImage: (file, bytes) async {
+              if (file.filename == 'photo.png') saved.add(bytes);
+            },
+          ),
         ),
       ),
     );
@@ -197,7 +203,12 @@ void main() {
     expect(find.textContaining('photo.png ·'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('attachment-image-att_1')));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(saved, isEmpty);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved.single, orderedEquals(png));
+    expect(find.text('Saved'), findsOneWidget);
     expect(downloads, 1);
     await client.logout();
     await tester.pumpAndSettle();
@@ -405,10 +416,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('image.png'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
     await client.logout();
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(InteractiveViewer), findsNothing);
     expect(find.text('image.png'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();

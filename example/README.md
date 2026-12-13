@@ -5,11 +5,11 @@
 From `example/`, run `flutter pub get` and `flutter run -t lib/main_demo.dart`.
 The demo routes API calls, socket events and file transfers to memory. Restart it to reset the sample data.
 
-- Open **Messages → Where is my order?** and send a message. Alex replies automatically.
-- Tap the Wi-Fi control, send another message, then reconnect to flush the queue.
-- Open **Forest green sneakers** to preview the product photo. The paperclip lets you pick a local file. Images use the SDK preview. The demo shows metadata for other binary files.
-- Open **Exchanging a pair** to submit a rating, or search Help for `receipt`.
-- Use the bottom controls to change the theme, brand color and interface language. Sample conversations and articles are in English.
+- Open **Messages → Unlimited plan sync** and ask Alex about the missing upgrade.
+- Tap the paperclip, choose the sample screenshot and PDF under **Recent files**, then send them together. Tap the image to view it full screen. Alex resolves the chat and the rating prompt appears.
+- Try **Camera**, **Photos** or **Browse** to choose your own file on a supported device. For non-image files, the example displays metadata.
+- Tap the Wi-Fi control, send a text, then reconnect to flush the queue.
+- Choose English or Bahasa Indonesia for Help on Home or Help. The bottom controls change the theme, brand color and messenger language independently.
 
 ## Connect to a workspace
 
@@ -33,8 +33,7 @@ No secrets belong in its configuration. See [Verified host integration](#verifie
 
 
 To exercise attachments, enter the exact public storage origin used by the
-backend's presigned URLs in the optional storage-origin field. The paperclip opens
-Flutter's native file selector through `lib/attachment_picker.dart`; files are read
+backend's presigned URLs in the optional storage-origin field. Camera, Photos and Browse use the native adapters in `lib/attachment_picker.dart`; files are read
 with a 16 MiB bound. Images have thumbnails and an on-demand preview. Other types
 show metadata cards; connect `onOpenAttachment` to a host viewer for playback/PDF
 rendering. The example does not install a media/PDF viewer. Attachment bodies remain in
@@ -122,6 +121,6 @@ Run them with `flutter test integration_test/chat_native_test.dart -d <device-id
 run `integration_test/protected_files_test.dart` separately on physical hardware;
 see [testing guide](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/testing.md) for coverage and device acceptance limits.
 
-## Demo photography
-
-Green sneakers by [George Dumitrache](https://unsplash.com/photos/green-and-white-nike-low-top-sneakers-1VOABwgl0Ek), used under the [Unsplash License](https://unsplash.com/license).
+Run the local support flow on a simulator or emulator with
+`flutter test integration_test/support_flow_test.dart -d <device-id>`.
+It uses the bundled sample files. Camera and gallery permission prompts require separate device checks.

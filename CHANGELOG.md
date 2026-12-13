@@ -1,3 +1,11 @@
+## 0.1.11
+
+- Switch published Help languages from Home or Help. Long article titles stay on one line in the header.
+- Offer Camera, Photos and selectable recent files through `ChatAttachmentOptions`. Existing single-file pickers continue to open directly.
+- Show taller image previews, a compact upload tray and a full-screen viewer with pinch to zoom and optional host-provided Save.
+- Ask for an optional comment after the customer selects a rating.
+- Try the subscription support walkthrough with two sample files and English and Indonesian Help articles.
+
 ## 0.1.10
 
 - Run `flutter run -t lib/main_demo.dart` from the example directory to explore sample chats and Help without credentials.

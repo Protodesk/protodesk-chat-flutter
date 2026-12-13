@@ -1,26 +1,41 @@
 import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
+import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
 import 'package:protodesk_chat/protodesk_chat.dart';
 
 /// Native host adapter: one bounded in-memory file, no retained paths or copies.
-Future<ChatAttachmentSource?> pickChatAttachment() async {
+Future<ChatAttachmentSource?> pickChatAttachment() => _readFile(
+  () => openFile(
+    acceptedTypeGroups: [
+      XTypeGroup(
+        label: 'Chat attachments',
+        extensions: _mime.keys.toList(),
+        uniformTypeIdentifiers: [
+          'public.image',
+          'public.audio',
+          'public.movie',
+          'com.adobe.pdf',
+          'public.plain-text',
+          'public.comma-separated-values-text',
+        ],
+      ),
+    ],
+  ),
+);
+Future<ChatAttachmentSource?> takePhoto() => _pickPhoto(ImageSource.camera);
+Future<ChatAttachmentSource?> choosePhoto() => _pickPhoto(ImageSource.gallery);
+
+Future<ChatAttachmentSource?> _pickPhoto(ImageSource source) => _readFile(
+  () => ImagePicker().pickImage(
+    source: source,
+    requestFullMetadata: false,
+    imageQuality: 90,
+  ),
+);
+
+Future<ChatAttachmentSource?> _readFile(Future<XFile?> Function() pick) async {
   try {
-    final file = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label: 'Chat attachments',
-          extensions: _mime.keys.toList(),
-          uniformTypeIdentifiers: [
-            'public.image',
-            'public.audio',
-            'public.movie',
-            'com.adobe.pdf',
-            'public.plain-text',
-            'public.comma-separated-values-text',
-          ],
-        ),
-      ],
-    );
+    final file = await pick();
     if (file == null) return null;
     const maxBytes = 16 * 1024 * 1024;
     final size = await file.length();

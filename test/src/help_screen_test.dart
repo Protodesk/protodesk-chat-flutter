@@ -64,7 +64,7 @@ void main() {
       section: ChatMessengerSection.home,
     );
     expect(tab('Help'), findsOneWidget);
-    expect(find.text('Find an answer'), findsOneWidget);
+    expect(find.text('Help Center'), findsOneWidget);
     expect(
       find.text('Ask a question or find an answer in the Help Center.'),
       findsOneWidget,
@@ -78,7 +78,7 @@ void main() {
       section: ChatMessengerSection.home,
     );
     expect(tab('Help'), findsNothing);
-    expect(find.text('Find an answer'), findsNothing);
+    expect(find.text('Help Center'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
 
@@ -266,6 +266,32 @@ void main() {
     await tester.tap(find.text('View all articles'));
     await tester.pumpAndSettle();
     expect(find.text('All articles'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await client.dispose();
+  });
+
+  testWidgets('Home and Help share content language without changing chat', (
+    tester,
+  ) async {
+    final transport = helpTransport();
+    final client = await pumpMessenger(
+      tester,
+      transport,
+      section: ChatMessengerSection.home,
+    );
+    await tester.enterText(find.byType(TextField), 'old query');
+    await tester.ensureVisible(find.byTooltip('Language: English'));
+    await tester.tap(find.byTooltip('Language: English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bahasa Indonesia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pusat Bantuan'), findsOneWidget);
+    expect(find.text('old query'), findsNothing);
+    expect(find.text('Cari artikel'), findsOneWidget);
+    expect(tab('Messages'), findsOneWidget);
+    await tester.tap(tab('Help'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Bahasa: Bahasa Indonesia'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await client.dispose();
   });

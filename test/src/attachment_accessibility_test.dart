@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protodesk_chat/protodesk_chat_ui.dart';
 
@@ -25,6 +26,8 @@ void main() {
   testWidgets(
     'localized preview has named image, trapped focus and no reduced-motion transition',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final semantics = tester.ensureSemantics();
       final transport = FakeTransport();
       transport.messages.add({
@@ -65,20 +68,36 @@ void main() {
       await tester.pumpAndSettle();
       transport.sockets.single.emit('realtime.ready', {'cursor': 'ready'});
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.bySemanticsLabel('Buka foto.png, ${pixel.length} B'),
+      final thumbnail = find.bySemanticsLabel(
+        'Buka foto.png, ${pixel.length} B',
       );
+      Brightness? iconBrightness(Finder child) {
+        final bars = tester
+            .element(child)
+            .findAncestorWidgetOfExactType<
+              AnnotatedRegion<SystemUiOverlayStyle>
+            >();
+        return bars?.value.statusBarIconBrightness;
+      }
+
+      expect(iconBrightness(thumbnail), Brightness.dark);
+      await tester.tap(thumbnail);
       await tester.pumpAndSettle();
       final image = tester.widget<Image>(find.byType(Image));
       expect(image.semanticLabel, 'foto.png');
       expect(image.excludeFromSemantics, isFalse);
-      final route = ModalRoute.of(tester.element(find.byType(AlertDialog)))!;
+      final route = ModalRoute.of(
+        tester.element(find.byType(InteractiveViewer)),
+      )!;
       expect(route.transitionDuration, Duration.zero);
       expect(route.traversalEdgeBehavior, TraversalEdgeBehavior.closedLoop);
-      expect(find.text('Tutup'), findsOneWidget);
-      await tester.tap(find.text('Tutup'));
+      expect(iconBrightness(find.byType(InteractiveViewer)), Brightness.light);
+      expect(find.text('Simpan'), findsNothing);
+      expect(find.byTooltip('Tutup'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tutup'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(iconBrightness(thumbnail), Brightness.dark);
       await tester.pumpWidget(const SizedBox());
       await client.dispose();
       semantics.dispose();

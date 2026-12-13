@@ -1,6 +1,6 @@
 # Flutter messenger gallery
 
-The following screenshots use English sample data from the Flutter demo. [Watch the 21-second video](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4) or [run the demo](../example/README.md#local-demo) to try each flow.
+The following screenshots use English sample data from the Flutter demo. [Watch the 51-second walkthrough](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4?v=011) or [run the demo](../example/README.md#local-demo) to try each flow.
 
 ## Find a conversation
 
@@ -10,21 +10,29 @@ The following screenshots use English sample data from the Flutter demo. [Watch 
 
 ## Talk to the team
 
-| An order update from Alex | Choosing a color and size |
+| A reply from Alex | Screenshot and PDF |
 | --- | --- |
-| ![An order update from Alex](../screenshots/conversation.png) | ![Choosing a color and size](../screenshots/attachments.png) |
+| ![A reply from Alex](../screenshots/conversation.png) | ![Screenshot and PDF](../screenshots/attachments.png) |
+
+## Share files
+
+| Select a screenshot and a receipt | View the full screenshot |
+| --- | --- |
+| ![Attachment picker](../screenshots/picker.png) | ![Full-screen viewer](../screenshots/viewer.png) |
 
 ## Browse the Help Center
 
-| Five collections | Orders and delivery |
+Choose the article language on [Home](../screenshots/languages.png) or Help.
+
+| Five collections | Quota and billing |
 | --- | --- |
-| ![Help topics](../screenshots/help.png) | ![All five shipping articles](../screenshots/collection.png) |
+| ![Help topics](../screenshots/help.png) | ![Subscription and billing articles](../screenshots/collection.png) |
 
 ## Read an article and leave feedback
 
-| Order tracking instructions | Rate a resolved conversation |
+| Troubleshooting an upgrade | Rate a resolved conversation |
 | --- | --- |
-| ![Order tracking instructions](../screenshots/article.png) | ![Rate a resolved conversation](../screenshots/rating.png) |
+| ![Troubleshooting an upgrade](../screenshots/article.png) | ![Rate a resolved conversation](../screenshots/rating.png) |
 
 ## Offline and dark mode
 

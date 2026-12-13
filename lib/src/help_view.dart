@@ -88,6 +88,117 @@ String _languageName(String locale) =>
     _languageNames[locale.split('-').first.toLowerCase()] ??
     locale.toUpperCase();
 
+/// Both entry points use the same published languages and content preference.
+class _HelpHeading extends StatelessWidget {
+  const _HelpHeading({
+    required this.controller,
+    required this.strings,
+    required this.title,
+  });
+  final ChatHelpController controller;
+  final ChatLocalizations strings;
+  final Widget title;
+
+  @override
+  Widget build(BuildContext context) {
+    final manifest = controller.manifest;
+    if (manifest == null || manifest.availableLocales.length < 2) return title;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final active = manifest.activeLocale;
+    final language = _languageName(active);
+    final menu = PopupMenuButton<String>(
+      tooltip: '${strings.text(ChatText.language)}: $language',
+      position: PopupMenuPosition.under,
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onSelected: (locale) => unawaited(controller.selectLocale(locale)),
+      itemBuilder: (_) => [
+        for (final locale in manifest.availableLocales)
+          PopupMenuItem(
+            value: locale,
+            child: Semantics(
+              selected: locale == active,
+              child: Row(
+                children: [
+                  _languageFlag(locale),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _languageName(locale),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  if (locale == active)
+                    Icon(Icons.check_rounded, size: 19, color: scheme.primary),
+                ],
+              ),
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: theme.materialTapTargetSize == MaterialTapTargetSize.padded
+              ? 5
+              : 3,
+        ),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 38, minWidth: 118),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: ChatBrandColors.resolve(theme).borderStrong,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _languageFlag(active),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  language,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 18 / 13,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.expand_more_rounded, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+        if (constraints.maxWidth < (language.length > 10 ? 320 : 270) * scale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [title, const SizedBox(height: 6), menu],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: title),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * .56),
+              child: menu,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _HelpSection extends StatefulWidget {
   const _HelpSection({
     super.key,
@@ -332,37 +443,32 @@ class _HelpSectionState extends State<_HelpSection> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      manifest?.name ?? _text(ChatText.helpCenter),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontVariations: const [FontVariation.weight(750)],
-                        height: 1.15,
-                        letterSpacing: -.45,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _text(ChatText.helpCenterDescription),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
+          child: _HelpHeading(
+            controller: _help,
+            strings: widget.strings,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  manifest?.name ?? _text(ChatText.helpCenter),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontVariations: const [FontVariation.weight(750)],
+                    height: 1.15,
+                    letterSpacing: -.45,
+                  ),
                 ),
-              ),
-              if (manifest != null && manifest.availableLocales.length > 1)
-                _languageMenu(manifest),
-            ],
+                const SizedBox(height: 5),
+                Text(
+                  _text(ChatText.helpCenterDescription),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
@@ -385,66 +491,6 @@ class _HelpSectionState extends State<_HelpSection> {
       ],
     );
   }
-
-  Widget _languageMenu(
-    ChatHelpCenterManifest manifest,
-  ) => PopupMenuButton<String>(
-    tooltip:
-        '${_text(ChatText.language)}: ${_languageName(manifest.activeLocale)}',
-    initialValue: manifest.activeLocale,
-    onSelected: (locale) => unawaited(_help.selectLocale(locale)),
-    itemBuilder: (_) => [
-      for (final locale in manifest.availableLocales)
-        PopupMenuItem(
-          height: 36,
-          value: locale,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _languageFlag(locale),
-              const SizedBox(width: 8),
-              Flexible(child: Text(_languageName(locale))),
-            ],
-          ),
-        ),
-    ],
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight:
-            Theme.of(context).materialTapTargetSize ==
-                MaterialTapTargetSize.padded
-            ? 48
-            : 40,
-        maxWidth: min(154, MediaQuery.sizeOf(context).width * .38),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(width: 8),
-            _languageFlag(manifest.activeLocale),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _languageName(manifest.activeLocale),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            const Icon(Icons.expand_more_rounded, size: 18),
-            const SizedBox(width: 8),
-          ],
-        ),
-      ),
-    ),
-  );
 
   Widget _rootBody() {
     final theme = Theme.of(context);

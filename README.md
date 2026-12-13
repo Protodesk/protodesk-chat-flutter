@@ -8,9 +8,9 @@
 
 Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-![Protodesk Chat for Flutter demo showing photo replies, Help Center articles and conversation ratings](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.webp)
+![Protodesk Chat for Flutter showing a support conversation, two attachments, image preview and rating](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.webp?v=011)
 
-[Watch the 21-second video](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
+[Watch the 51-second walkthrough](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4?v=011) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
 ## What customers can do
 
@@ -18,8 +18,8 @@ Customers can ask a question, look up an answer and return to a conversation ins
 | --- | --- |
 | Resume conversations, keep drafts and load older messages | Open Home, Messages, Help or a specific conversation |
 | Send text offline and retry when the connection returns | Enable secure persistence to recover queued text after restart |
-| Share files and preview images | Connect a native picker and your own file viewer |
-| Search published Help articles and rate resolved chats | Configure Help and feedback in your workspace |
+| Send several files together and zoom into photos | Offer camera, gallery, recent files and a host viewer |
+| Switch Help languages, search articles and rate resolved chats | Configure Help and feedback in your workspace |
 | Read replies in a branded, accessible interface | Choose light or dark mode, English or Indonesian, and custom colors |
 | Follow a notification back to a conversation | Integrate FCM, APNs or OneSignal with the sample adapters |
 
@@ -34,28 +34,30 @@ flutter pub get
 flutter run -t lib/main_demo.dart
 ```
 
-Open **Messages → Where is my order?** Tap the Wi-Fi control, send a message, then reconnect to see Alex reply. Open **Exchanging a pair** to try the rating form. The demo toolbar also changes the brand color, theme and interface language.
+The walkthrough follows a customer whose Unlimited upgrade hasn’t appeared. In the example, open **Messages → Unlimited plan sync**. Ask Alex about the missing upgrade, then use the paperclip to select the sample screenshot and PDF. Send them together to receive a reply and rate the conversation.
 
-[Explore all ten screenshots](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
+To try offline delivery, tap the Wi-Fi control, send a text and reconnect. The toolbar also changes the brand color, theme and interface language.
+
+[Explore the screenshot gallery](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/gallery.md) · [Run against a workspace](https://github.com/Protodesk/protodesk-chat-flutter/tree/main/example#connect-to-a-workspace)
 
 ## Conversations and feedback
 
 <p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/video-and-voice.png" width="31%" alt="Design preview of a video tutorial and a voice reply">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png?v=010-2" width="31%" alt="A sneaker photo shared in chat">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png?v=010-2" width="31%" alt="Rating a resolved conversation">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/picker.png?v=011" width="31%" alt="Selecting a screenshot and receipt PDF">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/attachments.png?v=011" width="31%" alt="Photo preview and PDF with a caption">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/rating.png?v=011" width="31%" alt="Rating a resolved conversation">
 </p>
 
-The first image is a design preview of inline voice playback. The SDK displays a video card and an audio file chip. Connect `onOpenAttachment` to your app’s media player.
+The example supplies sample files and native pickers. Your app controls which sources appear, whether customers can save photos, and how to open PDFs, audio and video. [Configure attachment sources](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/guide.md#foreground-attachments)
 
 ## Help Center
 
-Explore five collections and 15 working articles in the demo. Open **Orders and delivery → Track your order** to see step-by-step instructions and related answers.
+Switch between English and Indonesian on Home or Help. Explore five collections and 15 articles in each language. Open **Quota & billing → Plan not updated after purchase** for troubleshooting steps and related answers.
 
 <p>
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/help.png?v=010-2" width="31%" alt="Five Help Center collections with article counts">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/collection.png?v=010-2" width="31%" alt="Orders and delivery articles">
-  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/article.png?v=010-2" width="31%" alt="Tracking instructions and related articles">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/languages.png?v=011" width="31%" alt="Article languages on Home">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/help.png?v=011" width="31%" alt="Five Help Center collections with article counts">
+  <img src="https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/screenshots/article.png?v=011" width="31%" alt="Guide to an upgrade that hasn’t appeared">
 </p>
 
 ## Add chat to your app

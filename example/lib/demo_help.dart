@@ -1,188 +1,279 @@
 import 'package:protodesk_chat/protodesk_chat.dart';
 
-const _topics = {
-  'shipping': (
-    'Orders and delivery',
-    'Track a package, change an order or get help with delivery.',
-  ),
-  'returns': (
-    'Returns and exchanges',
-    'Start a return, exchange sizes or check a refund.',
-  ),
-  'fit': (
-    'Sizing and shoe care',
-    'Find your fit and keep your sneakers looking new.',
-  ),
-  'payments': (
-    'Payments and billing',
-    'Payment methods, gift cards and receipts.',
-  ),
-  'account': (
-    'Your account',
-    'Manage your profile, password and saved addresses.',
-  ),
-};
-
 class _Article {
   const _Article(this.topic, this.title, this.excerpt, this.body);
   final String topic, title, excerpt, body;
 }
 
-const _articles = {
-  'tracking': _Article(
-    'shipping',
-    'Track your order',
-    'Find your tracking number and see when your shoes will arrive.',
-    '''We’ll send you a shipping confirmation as soon as your parcel leaves our warehouse.
-
-## Find your tracking link
-
-1. Open **Account** and choose **Orders**.
-2. Select the order you want to check.
-3. Tap **Track shipment** to see the latest scan and delivery estimate.
-
-## Tracking hasn’t updated?
-
-It can take **24 hours** for a carrier to scan a new parcel. If the link is still blank after that, send us your order number in Messages.
-
-> Ordered more than one pair? Each parcel has its own tracking link.''',
+const _enTopics = {
+  'receipts': (
+    'Receipts & scanning',
+    'Scan payment proofs and edit thermal receipts.',
   ),
-  'address': _Article(
-    'shipping',
-    'Change a delivery address',
-    'Update the destination before your parcel ships.',
-    'Open **Orders**, select your order and tap **Edit address**. Save your changes before packing begins. If the parcel has shipped, open the tracking link to check the carrier’s redirect options.',
+  'billing': (
+    'Quota & billing',
+    'Manage free receipts, Unlimited plans and billing.',
   ),
-  'timing': _Article(
-    'shipping',
-    'Delivery times and costs',
-    'Compare standard and express shipping at checkout.',
-    'Standard delivery takes **3–5 business days**. Express takes **1–2 business days**. Enter your postcode at checkout to see the delivery date and cost before you pay.',
+  'printers': (
+    'Printers & paper',
+    'Connect a printer and choose a paper width.',
   ),
-  'missing': _Article(
-    'shipping',
-    'My package says delivered',
-    'What to check when your parcel hasn’t arrived.',
-    'Check the delivery photo, your front desk and any safe place listed in your delivery preferences. If you still can’t find it, send your order number to our team so we can contact the carrier.',
-  ),
-  'cancel': _Article(
-    'shipping',
-    'Cancel an order',
-    'See whether your order can still be cancelled.',
-    'Choose **Cancel order** on the order details page before packing begins. If packing has started, wait for delivery and request a return instead.',
-  ),
-  'returns': _Article(
-    'returns',
-    'Return an item',
-    'Request a prepaid label within 30 days of delivery.',
-    'Choose **Orders → Start a return**, select the pair and tell us why you’re returning it. Pack unworn shoes in the original box, attach the emailed label and drop the parcel at the carrier.',
-  ),
-  'exchange': _Article(
-    'returns',
-    'Exchange for a different size',
-    'Reserve a replacement pair in your preferred size.',
-    'Select **Exchange** on the order page and pick an available size. We’ll reserve the replacement and email a label. Your new pair ships after the carrier scans your return.',
-  ),
-  'refund': _Article(
-    'returns',
-    'Check a refund',
-    'Follow your return from inspection to payment.',
-    'Open **Orders → Returns** to check the latest status. Once approved, refunds generally appear on your original payment method within 5–10 business days.',
-  ),
-  'fit': _Article(
-    'fit',
-    'Find your shoe size',
-    'Measure your feet and use the size guide.',
-    'Stand on paper against a wall and mark your longest toe. Measure both feet from heel to toe, then use the longer measurement in the **Size guide** on the product page.',
-  ),
-  'care': _Article(
-    'fit',
-    'Clean canvas sneakers',
-    'Remove dirt without fading the fabric.',
-    'Remove the laces and brush away loose dirt. Use mild soap and a damp cloth on the canvas. Stuff with paper and let the shoes air dry away from direct heat.',
-  ),
-  'payment': _Article(
-    'payments',
-    'Accepted payment methods',
-    'Check which cards and wallets you can use.',
-    'Choose your shipping country at checkout to see available cards and mobile wallets. Select a method and confirm the final total before paying.',
-  ),
-  'billing': _Article(
-    'payments',
-    'Download a receipt',
-    'Save a copy of your order for your records.',
-    'Open **Orders**, choose a paid order and tap **Download receipt**. If you checked out as a guest, follow the order link in your confirmation email.',
-  ),
-  'gift': _Article(
-    'payments',
-    'Use a gift card',
-    'Apply store credit to your next purchase.',
-    'Enter the gift card code at checkout and tap **Apply**. Your balance appears above the order total. Pay any remaining amount with a card or wallet.',
-  ),
-  'password': _Article(
-    'account',
-    'Reset your password',
-    'Recover access using your email address.',
-    'Choose **Forgot password** on the sign-in page. Enter the email used for your order and follow the newest link in your inbox to choose a new password.',
-  ),
-  'profile': _Article(
-    'account',
-    'Manage saved addresses',
-    'Set a default address for new orders.',
-    'Open **Account → Addresses**. Add or edit an address and select **Make default**. For an existing order, change its delivery address separately.',
+  'store': ('Store profile', 'Customize your store logo, address and footer.'),
+  'account': (
+    'Account & sync',
+    'Sign in and sync receipt history across devices.',
   ),
 };
 
-Map<String, dynamic> _summary(String id) {
-  final item = _articles[id]!;
-  return {
-    'id': id,
-    'slug': id,
-    'title': item.title,
-    'excerpt': item.excerpt,
-    'collection': {
-      'id': item.topic,
-      'slug': item.topic,
-      'name': _topics[item.topic]!.$1,
-    },
-    'locale': 'en',
-    'updatedAt': '2026-12-01T00:00:00Z',
-  };
-}
+const _enArticles = {
+  'scan': _Article(
+    'receipts',
+    'Scan a payment proof',
+    'Turn a transfer screenshot into a receipt.',
+    'Tap **+**, select a payment screenshot, then check the date and amount before printing.',
+  ),
+  'edit': _Article(
+    'receipts',
+    'Edit a receipt',
+    'Correct details before printing.',
+    'Open the preview, tap the amount or customer name, then choose **Save**.',
+  ),
+  'style': _Article(
+    'receipts',
+    'Choose a receipt style',
+    'Change your printed layout.',
+    'Open **Store profile**, select a style and print a test receipt.',
+  ),
+  'reprint': _Article(
+    'receipts',
+    'Reprint a receipt',
+    'Make a copy from your history.',
+    'Open **History**, choose the receipt and tap **Reprint**.',
+  ),
+  'quota': _Article(
+    'billing',
+    'Check your remaining quota',
+    'See how many free receipts remain this month.',
+    'Open **Store → Quota** to see your remaining prints and the reset date.',
+  ),
+  'plan': _Article(
+    'billing',
+    'Plan not updated after purchase',
+    'What to do if Unlimited hasn’t appeared yet.',
+    'If your **Unlimited** plan hasn’t appeared after **5 minutes**, open **Messages** and send support a screenshot of your **Store** screen and your **receipt PDF**. We’ll sync your account right away.',
+  ),
+  'manage': _Article(
+    'billing',
+    'Manage your subscription',
+    'Change or cancel your plan.',
+    'Open **Store → Subscription** and tap **Manage subscription** to review your renewal.',
+  ),
+  'restore': _Article(
+    'billing',
+    'Restore a purchase',
+    'Sync an active plan to a new device.',
+    'Sign in with the account used for the purchase, then choose **Restore purchase** on the subscription screen.',
+  ),
+  'connect': _Article(
+    'printers',
+    'Connect a Bluetooth printer',
+    'Pair a thermal printer.',
+    'Turn on the printer, open **Store → Printer** and choose its name. Tap **Test print**.',
+  ),
+  'paper': _Article(
+    'printers',
+    'Switch paper width',
+    'Choose 58 mm or 80 mm paper.',
+    'Open **Printer**, select your roll width and check the preview.',
+  ),
+  'logo': _Article(
+    'store',
+    'Add a store logo',
+    'Print a logo on every receipt.',
+    'Choose **Store profile → Logo**, upload a square image and check its contrast in the preview.',
+  ),
+  'address': _Article(
+    'store',
+    'Update store address',
+    'Change your receipt header.',
+    'Open **Store profile**, edit the address and tap **Save**.',
+  ),
+  'footer': _Article(
+    'store',
+    'Add a footer',
+    'Include a thank-you note.',
+    'In **Store profile**, enter a short note in **Footer** and check the receipt preview.',
+  ),
+  'sync': _Article(
+    'account',
+    'Sync across devices',
+    'Keep your history up to date.',
+    'Sign in with the same email on both devices. Open **History** while online to refresh it.',
+  ),
+  'email': _Article(
+    'account',
+    'Change account email',
+    'Update your sign-in email.',
+    'Choose **Account → Email**, enter your new address and follow the verification link.',
+  ),
+};
+
+const _idTopics = {
+  'receipts': ('Struk & pemindaian', 'Pindai bukti pembayaran dan edit struk.'),
+  'billing': ('Kuota & tagihan', 'Kelola kuota gratis dan paket Unlimited.'),
+  'printers': ('Printer & kertas', 'Hubungkan printer dan atur lebar kertas.'),
+  'store': ('Profil toko', 'Sesuaikan logo, alamat, dan catatan kaki.'),
+  'account': (
+    'Akun & sinkronisasi',
+    'Sinkronkan riwayat struk antarperangkat.',
+  ),
+};
+
+const _idArticles = {
+  'scan': _Article(
+    'receipts',
+    'Pindai bukti pembayaran',
+    'Buat struk dari tangkapan layar transfer.',
+    'Ketuk **+**, pilih gambar bukti pembayaran, lalu periksa tanggal dan nominal sebelum mencetak.',
+  ),
+  'edit': _Article(
+    'receipts',
+    'Edit struk',
+    'Perbaiki detail sebelum mencetak.',
+    'Buka pratinjau, ketuk nominal atau nama pelanggan, lalu pilih **Simpan**.',
+  ),
+  'style': _Article(
+    'receipts',
+    'Pilih gaya struk',
+    'Ubah tampilan cetakan.',
+    'Buka **Profil toko**, pilih gaya, lalu cetak struk uji.',
+  ),
+  'reprint': _Article(
+    'receipts',
+    'Cetak ulang struk',
+    'Buat salinan dari riwayat.',
+    'Buka **Riwayat**, pilih struk lalu ketuk **Cetak ulang**.',
+  ),
+  'quota': _Article(
+    'billing',
+    'Cek sisa kuota',
+    'Lihat sisa kuota gratis bulan ini.',
+    'Buka **Toko → Kuota** untuk melihat sisa cetakan dan tanggal pengaturan ulang.',
+  ),
+  'plan': _Article(
+    'billing',
+    'Paket belum aktif setelah pembelian',
+    'Apa yang harus dilakukan jika Unlimited belum aktif.',
+    'Jika **Unlimited** belum aktif setelah **5 menit**, buka **Pesan** dan kirim tangkapan layar **Toko** serta **bukti pembelian PDF**. Tim kami akan menyinkronkan akun Anda.',
+  ),
+  'manage': _Article(
+    'billing',
+    'Kelola langganan',
+    'Ubah atau batalkan paket Anda.',
+    'Buka **Toko → Langganan** dan ketuk **Kelola langganan** untuk meninjau perpanjangan.',
+  ),
+  'restore': _Article(
+    'billing',
+    'Pulihkan pembelian',
+    'Gunakan paket aktif di perangkat baru.',
+    'Masuk dengan akun yang digunakan untuk membeli paket, lalu pilih **Pulihkan pembelian** pada halaman langganan.',
+  ),
+  'connect': _Article(
+    'printers',
+    'Hubungkan printer Bluetooth',
+    'Pasangkan printer termal.',
+    'Nyalakan printer, buka **Toko → Printer** lalu pilih nama printer. Ketuk **Cetak uji**.',
+  ),
+  'paper': _Article(
+    'printers',
+    'Ubah lebar kertas',
+    'Pilih kertas 58 mm atau 80 mm.',
+    'Buka **Printer**, pilih lebar gulungan lalu periksa pratinjau.',
+  ),
+  'logo': _Article(
+    'store',
+    'Tambahkan logo toko',
+    'Cetak logo di setiap struk.',
+    'Pilih **Profil toko → Logo**, unggah gambar persegi dan periksa kontrasnya.',
+  ),
+  'address': _Article(
+    'store',
+    'Ubah alamat toko',
+    'Perbarui bagian atas struk.',
+    'Buka **Profil toko**, ubah alamat lalu ketuk **Simpan**.',
+  ),
+  'footer': _Article(
+    'store',
+    'Tambahkan catatan kaki',
+    'Sertakan ucapan terima kasih.',
+    'Di **Profil toko**, isi **Catatan kaki** dan periksa pratinjau struk.',
+  ),
+  'sync': _Article(
+    'account',
+    'Sinkronkan antarperangkat',
+    'Perbarui riwayat struk.',
+    'Masuk dengan email yang sama di kedua perangkat. Buka **Riwayat** saat online untuk memperbaruinya.',
+  ),
+  'email': _Article(
+    'account',
+    'Ubah email akun',
+    'Perbarui alamat email Anda.',
+    'Pilih **Akun → Email**, masukkan alamat baru lalu buka tautan verifikasi.',
+  ),
+};
 
 ChatResponse demoHelp(Uri uri) {
+  final indonesian = uri.queryParameters['locale'] == 'id';
+  final locale = indonesian ? 'id' : 'en';
+  final topics = indonesian ? _idTopics : _enTopics;
+  final articles = indonesian ? _idArticles : _enArticles;
+  Map<String, dynamic> summary(String id) {
+    final item = articles[id]!;
+    return {
+      'id': id,
+      'slug': id,
+      'title': item.title,
+      'excerpt': item.excerpt,
+      'collection': {
+        'id': item.topic,
+        'slug': item.topic,
+        'name': topics[item.topic]!.$1,
+      },
+      'locale': locale,
+      'updatedAt': '2026-12-01T00:00:00Z',
+    };
+  }
+
   final last = uri.pathSegments.last;
   if (last == 'help-center') {
     return ChatResponse(200, {
-      'name': 'Acme Help',
-      'description': 'Find answers about your orders, delivery and returns.',
+      'name': indonesian ? 'Bantuan Proto Print' : 'Proto Print Help',
+      'description': indonesian
+          ? 'Panduan dari tim kami'
+          : 'Guides from our team',
       'defaultLocale': 'en',
-      'activeLocale': 'en',
-      'availableLocales': ['en'],
+      'activeLocale': locale,
+      'availableLocales': ['en', 'id'],
       'collections': [
-        for (final entry in _topics.entries.indexed)
+        for (final entry in topics.entries.indexed)
           {
             'id': entry.$2.key,
             'slug': entry.$2.key,
             'name': entry.$2.value.$1,
             'description': entry.$2.value.$2,
             'position': entry.$1,
-            'articleCount': _articles.values
+            'articleCount': articles.values
                 .where((a) => a.topic == entry.$2.key)
                 .length,
           },
       ],
-      'featuredArticles': [
-        'tracking',
-        'exchange',
-        'fit',
-      ].map(_summary).toList(),
+      'featuredArticles': ['scan', 'plan', 'connect'].map(summary).toList(),
     });
   }
   if (last == 'articles') {
     final query = (uri.queryParameters['query'] ?? '').toLowerCase();
     final topic = uri.queryParameters['collectionId'];
-    final matches = _articles.entries.where((entry) {
+    final matches = articles.entries.where((entry) {
       final item = entry.value;
       return (topic == null || item.topic == topic) &&
           '${item.title} ${item.excerpt} ${item.body}'.toLowerCase().contains(
@@ -190,23 +281,23 @@ ChatResponse demoHelp(Uri uri) {
           );
     });
     return ChatResponse(200, {
-      'data': matches.map((e) => _summary(e.key)).toList(),
+      'data': matches.map((e) => summary(e.key)).toList(),
       'hasMore': false,
       'nextCursor': null,
     });
   }
-  final item = _articles[last];
+  final item = articles[last];
   if (item == null)
     return const ChatResponse(404, {
       'error': {'code': 'chat.article_not_found'},
     });
   return ChatResponse(200, {
-    ..._summary(last),
+    ...summary(last),
     'bodyMarkdown': item.body,
     'relatedArticles': [
-      for (final entry in _articles.entries)
+      for (final entry in articles.entries)
         if (entry.key != last && entry.value.topic == item.topic)
-          _summary(entry.key),
+          summary(entry.key),
     ],
   });
 }

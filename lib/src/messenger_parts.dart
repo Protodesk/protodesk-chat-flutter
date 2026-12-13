@@ -125,7 +125,7 @@ class _MessengerHeader extends StatelessWidget {
                       header: true,
                       child: Text(
                         title,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
                             (brand == null

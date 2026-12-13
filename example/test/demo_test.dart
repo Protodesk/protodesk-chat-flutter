@@ -16,23 +16,18 @@ void main() {
       );
       await client.connect();
       await ready;
-      final results = await client.listHelpArticles(query: 'receipt');
-      final article = await client.getHelpArticle(results.data.single.id);
-      expect(article.title, 'Download a receipt');
-      final shipping = await client.listHelpArticles(collectionId: 'shipping');
-      expect(shipping.data, hasLength(5));
+      final id = await client.getHelpCenter(locale: 'id');
+      expect(id.featuredArticles.first.title, 'Pindai bukti pembayaran');
+      final results = await client.listHelpArticles(query: 'Unlimited');
+      expect(results.data.any((article) => article.id == 'plan'), isTrue);
+      final billing = await client.listHelpArticles(collectionId: 'billing');
+      expect(billing.data, hasLength(4));
       expect(
-        (await client.getHelpArticle('tracking')).relatedArticles,
-        hasLength(4),
+        (await client.getHelpArticle('plan')).relatedArticles,
+        hasLength(3),
       );
-      final history = await client.listMessages('photo');
-      final photo = history.data
-          .expand((message) => message.attachments)
-          .single;
-      final bytes = await client.attachments.download(photo);
-      expect(bytes.length, photo.sizeBytes);
-      expect(await client.submitRating('returns', 5), 5);
-      expect((await client.getConversation('returns')).rating, 5);
+      expect(await client.submitRating('width', 5), 5);
+      expect((await client.getConversation('width')).rating, 5);
     },
   );
 
@@ -44,10 +39,10 @@ void main() {
     final client = await createDemoClient();
     await tester.pumpWidget(DemoApp(client: client));
     await tester.pumpAndSettle();
-    expect(find.text('Track your order'), findsOneWidget);
+    expect(find.text('Scan a payment proof'), findsOneWidget);
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Where is my order?'));
+    await tester.tap(find.text('Unlimited plan sync'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Go offline'));
     await tester.pumpAndSettle();
@@ -64,10 +59,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Queued'), findsNothing);
     expect(
-      find.textContaining('Thanks for your message!', findRichText: true),
+      find.textContaining(
+        'Could you send your Store screenshot',
+        findRichText: true,
+      ),
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+  testWidgets(
+    'attach two recent files, open the image and rate the resolved chat',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(375, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final client = await createDemoClient();
+      await tester.pumpWidget(DemoApp(client: client));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Messages'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlimited plan sync'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Attach file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select files'), findsOneWidget);
+      await tester.tap(find.text('Store screenshot.png'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attach 1 file'), findsOneWidget);
+      await tester.tap(find.text('Receipt-Dec-13.pdf'));
+      await tester.pumpAndSettle();
+      expect(client.attachments.uploads, isEmpty);
+      await tester.tap(find.text('Attach 2 files'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(client.attachments.uploads, hasLength(2));
+      await tester.enterText(
+        find.byType(TextField),
+        'My Store screen and receipt.',
+      );
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      final sent = (await client.listMessages(
+        'plan',
+      )).data.firstWhere((m) => m.attachments.isNotEmpty);
+      expect(sent.attachments.map((file) => file.contentType), [
+        'image/png',
+        'application/pdf',
+      ]);
+      final photo = sent.attachments.first;
+      await tester.tap(find.byKey(ValueKey('attachment-image-${photo.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.text('Save'), findsNothing);
+      await tester.tap(find.byTooltip('Close').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('How was your experience?'), findsOneWidget);
+      await tester.tap(find.byTooltip('5/5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Submit rating'));
+      await tester.pumpAndSettle();
+      expect((await client.getConversation('plan')).rating, 5);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 }

@@ -29,6 +29,7 @@ part 'messenger_parts.dart';
 part 'help_view.dart';
 part 'setup_view.dart';
 part 'rating_view.dart';
+part 'attachment_view.dart';
 
 /// Earlier name of [ChatMessenger]; kept so existing hosts keep compiling.
 typedef ChatScreen = ChatMessenger;
@@ -49,6 +50,7 @@ class ChatMessenger extends StatefulWidget {
     this.localizations,
     this.routingChoiceId,
     this.attachmentPicker,
+    this.attachmentOptions,
     this.onOpenAttachment,
     this.automaticReadReporting = true,
     this.onClose,
@@ -94,7 +96,10 @@ class ChatMessenger extends StatefulWidget {
   final bool automaticReadReporting;
   final Map<String, dynamic> preChat;
   final String? routingChoiceId;
+
+  /// Opens directly by default, or as Browse when other sources are configured.
   final ChatAttachmentPicker? attachmentPicker;
+  final ChatAttachmentOptions? attachmentOptions;
 
   /// Host viewer for PDF/audio/video/text. Bytes are memory-only; do not log them.
   final Future<void> Function(ChatAttachment attachment, Uint8List bytes)?
@@ -447,7 +452,8 @@ class _ChatScreenState extends State<ChatMessenger>
     _visibleSince.clear();
   }
 
-  void Function()? _closePreview;
+  void Function()? _closePreview, _closePicker;
+  double _pickerHeight = 0;
   String? _attachmentSendId;
   final _uploads = <ChatAttachmentUpload>[];
   // Ready image attachments render inline. Downloads run one at a time (the
@@ -475,6 +481,9 @@ class _ChatScreenState extends State<ChatMessenger>
   void _clearAttachments({bool discard = false}) {
     _thumbnails.clear();
     _thumbnailQueue = Future.value();
+    _pickerHeight = 0;
+    _closePicker?.call();
+    _closePicker = null;
     _closePreview?.call();
     _closePreview = null;
     _attachmentSendId = null;
@@ -585,7 +594,11 @@ class _ChatScreenState extends State<ChatMessenger>
     _help = ChatHelpController(client);
     _subscriptions.add(
       _help!.changes.listen((_) {
-        if (mounted) setState(() {});
+        if (!mounted || widget.client != client) return;
+        if (_help?.manifest == null && _help?.locale != null) {
+          _homeSearch.clear();
+        }
+        setState(() {});
       }),
     );
     _subscriptions.add(
@@ -678,8 +691,14 @@ class _ChatScreenState extends State<ChatMessenger>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.client != widget.client) {
       _closePresentation?.call();
+      _pickerHeight = 0;
+      _closePicker?.call();
+      _closePicker = null;
       _closePreview?.call();
       _closePreview = null;
+      _previewing = false;
+      _thumbnails.clear();
+      _thumbnailQueue = Future.value();
       for (final subscription in _subscriptions) {
         unawaited(subscription.cancel());
       }
@@ -1121,12 +1140,65 @@ class _ChatScreenState extends State<ChatMessenger>
     }
   }
 
+  Future<List<ChatAttachmentSource>> _selectFiles(int epoch) async {
+    final options = widget.attachmentOptions;
+    if (options == null || !options._hasSources) {
+      return [?await widget.attachmentPicker!()];
+    }
+    final navigator = Navigator.of(context);
+    final theme = _theme;
+    final strings = _strings;
+    final browse = widget.attachmentPicker;
+    final sheetKey = GlobalKey();
+    final route = ModalBottomSheetRoute<_Selection>(
+      showDragHandle: false,
+      modalBarrierColor: const Color(0x5c111827),
+      isScrollControlled: true,
+      useSafeArea: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (_) => Theme(
+        data: theme,
+        child: _AttachmentSheet(
+          key: sheetKey,
+          options: options,
+          browse: browse,
+          strings: strings,
+        ),
+      ),
+    );
+    _closePicker = () {
+      if (route.isActive) navigator.removeRoute(route);
+    };
+    try {
+      final result = navigator.push(route);
+      // Keep the most recent reply above the sheet on short conversations.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || epoch != _epoch || !route.isCurrent) return;
+        final height = sheetKey.currentContext?.size?.height;
+        if (height != null) setState(() => _pickerHeight = height);
+      });
+      final selection = await result;
+      if (mounted && epoch == _epoch) setState(() => _pickerHeight = 0);
+      if (!mounted || epoch != _epoch || selection == null) return const [];
+      return await selection();
+    } finally {
+      if (epoch == _epoch) _closePicker = null;
+    }
+  }
+
   Future<void> _pick() async {
     final epoch = _epoch;
     setState(() => _picking = true);
     try {
-      final source = await widget.attachmentPicker!();
-      if (!mounted || epoch != _epoch || source == null) return;
+      final sources = await _selectFiles(epoch);
+      if (!mounted || epoch != _epoch || sources.isEmpty) return;
       final conversation = await _ensureConversation();
       if (!mounted || epoch != _epoch || conversation == null) return;
       // Native pickers may temporarily suspend the app. Wait for foreground
@@ -1143,15 +1215,21 @@ class _ChatScreenState extends State<ChatMessenger>
             );
       }
       if (!mounted || epoch != _epoch || conversation != _selected) return;
-      final upload = await widget.client.attachments.uploadDurably(
-        conversation,
-        source,
-      );
-      if (!mounted || epoch != _epoch || conversation != _selected) return;
-      setState(() {
-        _error = null;
-        if (!_uploads.contains(upload)) _uploads.add(upload);
-      });
+      final manager = widget.client.attachments;
+      for (final (index, source) in sources.indexed) {
+        if (!mounted || epoch != _epoch || conversation != _selected) return;
+        final upload = await manager.uploadDurably(conversation, source);
+        if (!mounted || epoch != _epoch || conversation != _selected) return;
+        setState(() {
+          _error = null;
+          if (!_uploads.contains(upload)) _uploads.add(upload);
+        });
+        // Leave transfer slots available for history thumbnails. Durable
+        // uploads already have a scheduler and may be queued offline.
+        if (!manager.isPersistent && index + 1 < sources.length) {
+          await upload.settled;
+        }
+      }
     } catch (error) {
       if (mounted && epoch == _epoch) setState(() => _error = _code(error));
     } finally {
@@ -1159,52 +1237,98 @@ class _ChatScreenState extends State<ChatMessenger>
     }
   }
 
+  Widget _removeUpload(ChatAttachmentUpload upload, {bool photo = false}) =>
+      IconButton(
+        tooltip: _text(ChatText.removeAttachment),
+        alignment: photo ? AlignmentDirectional.topEnd : Alignment.center,
+        padding: const EdgeInsets.all(4),
+        icon: Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: photo ? Colors.black54 : _theme.colorScheme.surfaceContainer,
+          ),
+          child: Icon(
+            Icons.close,
+            size: 15,
+            color: photo ? Colors.white : _theme.colorScheme.onSurface,
+          ),
+        ),
+        onPressed: () {
+          setState(() => _uploads.remove(upload));
+          unawaited(
+            _queueAction(() => widget.client.attachments.cancel(upload)),
+          );
+        },
+      );
+
   Widget _uploadTile(ChatAttachmentUpload upload) {
     final source = upload.source;
     final scheme = _theme.colorScheme;
     final failed = upload.state == ChatUploadState.failed;
+    if (!failed && source != null && source.contentType.startsWith('image/')) {
+      return Stack(
+        children: [
+          _FileThumbnail(source, size: 64),
+          if (upload.state != ChatUploadState.ready)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black45,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: 30,
+                    child: CircularProgressIndicator(
+                      value: upload.state == ChatUploadState.uploading
+                          ? upload.sentBytes / upload.sizeBytes
+                          : 0,
+                      strokeWidth: 3,
+                      color: Colors.white,
+                      backgroundColor: Colors.white38,
+                      semanticsLabel:
+                          '${upload.filename}, ${_strings.status(upload.state.name)}',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (!_saving && _attachmentSendId == null)
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: _removeUpload(upload, photo: true),
+            ),
+        ],
+      );
+    }
     final status = upload.error != null
         ? _strings.error(upload.error!.code)
         : upload.state == ChatUploadState.ready
         ? _fileSize(upload.sizeBytes)
         : _strings.status(upload.state.name);
     return Container(
-      margin: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      constraints: const BoxConstraints(minHeight: 44),
+      width: 226,
+      padding: const EdgeInsetsDirectional.only(start: 8),
+      constraints: const BoxConstraints(minHeight: 64),
       decoration: BoxDecoration(
-        color: failed ? scheme.errorContainer : scheme.surfaceContainerLow,
+        color: failed ? scheme.errorContainer : scheme.surface,
         border: Border.all(
           color: failed ? scheme.error : scheme.outlineVariant,
         ),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  border: Border.all(color: scheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: source != null && source.contentType.startsWith('image/')
-                    ? _AttachmentImage(
-                        bytes: source.bytes,
-                        width: 28,
-                        height: 28,
-                        cacheWidth: 84,
-                        errorBuilder: (_, _, _) =>
-                            const Icon(Icons.broken_image_outlined, size: 16),
-                      )
-                    : const ExcludeSemantics(child: Text('↥')),
-              ),
+              if (source != null)
+                _FileThumbnail(source, size: 36)
+              else
+                const Icon(Icons.insert_drive_file_outlined),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -1222,44 +1346,25 @@ class _ChatScreenState extends State<ChatMessenger>
                     _ChatStatus(
                       status,
                       style: _theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 9,
+                        fontSize: 12,
                         color: failed ? scheme.error : scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (!_saving && _attachmentSendId == null) ...[
-                if (failed && upload.error?.retryable == true)
-                  TextButton(
-                    onPressed: () => _queueAction(
-                      () => widget.client.attachments.retry(upload),
-                    ),
-                    child: Text(_text(ChatText.retryUpload)),
-                  ),
-                IconButton(
-                  tooltip: _text(ChatText.removeAttachment),
-                  style: IconButton.styleFrom(
-                    minimumSize: Size.square(
-                      _theme.materialTapTargetSize ==
-                              MaterialTapTargetSize.padded
-                          ? 48
-                          : 24,
-                    ),
-                  ),
-                  icon: const ChatWidgetIcon(ChatGlyph.close, size: 16),
-                  onPressed: () {
-                    setState(() => _uploads.remove(upload));
-                    unawaited(
-                      _queueAction(
-                        () => widget.client.attachments.cancel(upload),
-                      ),
-                    );
-                  },
-                ),
-              ],
+              if (!_saving && _attachmentSendId == null) _removeUpload(upload),
             ],
           ),
+          if (failed &&
+              upload.error?.retryable == true &&
+              !_saving &&
+              _attachmentSendId == null)
+            TextButton(
+              onPressed: () =>
+                  _queueAction(() => widget.client.attachments.retry(upload)),
+              child: Text(_text(ChatText.retryUpload)),
+            ),
           if (upload.state == ChatUploadState.uploading)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 36),
@@ -1274,7 +1379,11 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  Future<void> _preview(ChatAttachment attachment, {Uint8List? known}) async {
+  Future<void> _preview(
+    ChatAttachment attachment, {
+    Uint8List? known,
+    ChatMessage? message,
+  }) async {
     if (_previewing) return;
     _previewing = true;
     final epoch = _epoch;
@@ -1282,36 +1391,45 @@ class _ChatScreenState extends State<ChatMessenger>
     try {
       final bytes =
           known ?? await widget.client.attachments.download(attachment);
-      if (mounted && _opening != null) setState(() => _opening = null);
+      if (mounted && epoch == _epoch && _opening != null) {
+        setState(() => _opening = null);
+      }
       if (!mounted || epoch != _epoch) return;
-      if (attachment.contentType.startsWith('image/')) {
+      if (attachment.contentType.toLowerCase().startsWith('image/')) {
+        final save = widget.attachmentOptions?.onSaveImage;
+        final theme = _theme;
+        final strings = _strings;
+        final sender = message == null
+            ? attachment.filename
+            : message.agentName ?? strings.sender(message.sender);
+        final date = message == null
+            ? _fileSize(attachment.sizeBytes)
+            : '${MaterialLocalizations.of(context).formatShortMonthDay(message.createdAt.toLocal())}, ${_time(message.createdAt)}';
         // A scoped dialog is closed on identity change, so decoded pixels do not
         // remain visible after the owning session ends.
         final navigator = Navigator.of(context);
         final route = DialogRoute<void>(
           context: context,
+          // The viewer paints behind the system bars and insets its own controls.
+          useSafeArea: false,
           traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
           animationStyle: MediaQuery.disableAnimationsOf(context)
               ? AnimationStyle.noAnimation
               : null,
-          builder: (_) => Theme(
-            data: _theme,
-            child: AlertDialog(
-              scrollable: true,
-              title: Text(attachment.filename),
-              content: _AttachmentImage(
+          builder: (_) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+            ),
+            child: Theme(
+              data: theme,
+              child: _PhotoViewer(
+                attachment: attachment,
                 bytes: bytes,
-                semanticLabel: attachment.filename,
-                cacheWidth: 1024,
-                errorBuilder: (_, _, _) =>
-                    Text(_text(ChatText.previewUnavailable)),
+                strings: strings,
+                sender: sender,
+                date: date,
+                save: save == null ? null : () => save(attachment, bytes),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => navigator.pop(),
-                  child: Text(_text(ChatText.close)),
-                ),
-              ],
             ),
           ),
         );
@@ -1326,7 +1444,7 @@ class _ChatScreenState extends State<ChatMessenger>
         try {
           await navigator.push(route);
         } finally {
-          _closePreview = null;
+          if (epoch == _epoch) _closePreview = null;
           await subscription.cancel();
         }
       } else {
@@ -1336,7 +1454,9 @@ class _ChatScreenState extends State<ChatMessenger>
       if (mounted && epoch == _epoch) setState(() => _error = _code(error));
     } finally {
       if (epoch == _epoch) _previewing = false;
-      if (mounted && _opening != null) setState(() => _opening = null);
+      if (mounted && epoch == _epoch && _opening != null) {
+        setState(() => _opening = null);
+      }
     }
   }
 
@@ -1430,79 +1550,133 @@ class _ChatScreenState extends State<ChatMessenger>
         ),
       ],
     ];
+    final attachments = message.attachments;
+    bool isPhoto(ChatAttachment file) =>
+        file.status == 'ready' &&
+        file.contentType.toLowerCase().startsWith('image/');
+    final otherFiles = attachments.where((file) => !isPhoto(file));
+    final customer = kind == _BubbleKind.customer;
     return KeyedSubtree(
       key: ValueKey(message.id),
-      child: _MessageBubble(
-        kind: kind,
-        meta: meta,
-        label: kind == _BubbleKind.system
-            ? _text(ChatText.automatedNotice)
-            : null,
-        footer: status == null && actions.isEmpty
-            ? null
-            : Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (status != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: _ChatStatus(
-                        status,
-                        style: _theme.textTheme.bodySmall?.copyWith(
-                          color: pending?.error == null
-                              ? _theme.colorScheme.onSurfaceVariant
-                              : _theme.colorScheme.error,
-                        ),
-                      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final photo in attachments.where(isPhoto))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+              child: Align(
+                alignment: customer
+                    ? AlignmentDirectional.centerEnd
+                    : AlignmentDirectional.centerStart,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    border: Border.all(color: scheme.outlineVariant),
+                    borderRadius: BorderRadiusDirectional.only(
+                      topStart: const Radius.circular(18),
+                      topEnd: const Radius.circular(18),
+                      bottomStart: Radius.circular(customer ? 18 : 6),
+                      bottomEnd: Radius.circular(customer ? 6 : 18),
                     ),
-                  ...actions,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _imageAttachment(photo, message),
+                      if (meta.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            8,
+                            3,
+                            8,
+                            4,
+                          ),
+                          child: Text(
+                            meta,
+                            style: _theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (message.text.isNotEmpty ||
+              otherFiles.isNotEmpty ||
+              status != null ||
+              attachments.isEmpty)
+            _MessageBubble(
+              kind: kind,
+              meta: meta,
+              label: kind == _BubbleKind.system
+                  ? _text(ChatText.automatedNotice)
+                  : null,
+              footer: status == null && actions.isEmpty
+                  ? null
+                  : Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (status != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: _ChatStatus(
+                              status,
+                              style: _theme.textTheme.bodySmall?.copyWith(
+                                color: pending?.error == null
+                                    ? _theme.colorScheme.onSurfaceVariant
+                                    : _theme.colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ...actions,
+                      ],
+                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final attachment in otherFiles)
+                    if (attachment.status == 'ready' &&
+                        attachment.contentType.toLowerCase().startsWith(
+                          'video/',
+                        ))
+                      _videoAttachment(attachment)
+                    else
+                      _fileChip(attachment, customer: customer),
+                  if (otherFiles.isNotEmpty && message.text.isNotEmpty)
+                    const SizedBox(height: 6),
+                  if (message.text.isNotEmpty && kind == _BubbleKind.customer)
+                    Text(
+                      message.text,
+                      semanticsLabel:
+                          '${_strings.sender(message.sender)}: ${message.text}',
+                      style: _theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground,
+                        height: 1.48,
+                      ),
+                    )
+                  else if (message.text.isNotEmpty)
+                    _MessageText(
+                      text: message.text,
+                      senderLabel: _strings.sender(message.sender),
+                      style: _theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground,
+                        height: 1.48,
+                      ),
+                      onOpenLink: widget.onOpenLink,
+                    ),
                 ],
               ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (message.text.isNotEmpty && kind == _BubbleKind.customer)
-              Text(
-                message.text,
-                semanticsLabel:
-                    '${_strings.sender(message.sender)}: ${message.text}',
-                style: _theme.textTheme.bodyMedium?.copyWith(
-                  color: foreground,
-                  height: 1.48,
-                ),
-              )
-            else if (message.text.isNotEmpty)
-              _MessageText(
-                text: message.text,
-                senderLabel: _strings.sender(message.sender),
-                style: _theme.textTheme.bodyMedium?.copyWith(
-                  color: foreground,
-                  height: 1.48,
-                ),
-                onOpenLink: widget.onOpenLink,
-              ),
-            for (final attachment in message.attachments)
-              _attachmentChip(
-                attachment,
-                customer: kind == _BubbleKind.customer,
-              ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
-  }
-
-  Widget _attachmentChip(ChatAttachment attachment, {required bool customer}) {
-    if (attachment.status == 'ready') {
-      final type = attachment.contentType.toLowerCase();
-      if (type.startsWith('image/')) {
-        return _imageAttachment(attachment, customer: customer);
-      }
-      if (type.startsWith('video/')) return _videoAttachment(attachment);
-    }
-    return _fileChip(attachment, customer: customer);
   }
 
   /// A video is a dark 16:9 card with a play button, its kind and its size.
@@ -1597,79 +1771,71 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  Widget _imageAttachment(ChatAttachment attachment, {required bool customer}) {
+  Widget _imageAttachment(ChatAttachment attachment, ChatMessage message) {
     final scheme = _theme.colorScheme;
-    final onCustomer = ChatBrandColors.customerBubbleOf(_theme).$2;
-    final radius = BorderRadius.circular(10);
     final ratio = MediaQuery.devicePixelRatioOf(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 7),
-      child: FutureBuilder<Uint8List?>(
-        future: _thumbnail(attachment),
-        builder: (context, snapshot) {
-          final bytes = snapshot.data;
-          if (snapshot.connectionState == ConnectionState.done &&
-              bytes == null) {
-            return _fileChip(attachment, customer: customer, padded: false);
-          }
-          // Same size while downloading and decoding, so the bubble keeps its
-          // place and stays tappable.
-          Widget placeholder() => Container(
-            key: ValueKey('attachment-loading-${attachment.id}'),
-            width: _thumbnailWidth,
-            height: 160,
-            decoration: BoxDecoration(
-              color: customer
-                  ? onCustomer.withValues(alpha: .12)
-                  : scheme.surfaceContainerLow,
-              borderRadius: radius,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.image_outlined,
-              color: (customer ? onCustomer : scheme.onSurfaceVariant)
-                  .withValues(alpha: .6),
-            ),
-          );
-          final Widget image;
-          if (bytes == null) {
-            image = placeholder();
-          } else {
-            image = ClipRRect(
-              key: ValueKey('attachment-image-${attachment.id}'),
-              borderRadius: radius,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: _thumbnailWidth,
-                  maxHeight: 280,
-                ),
-                child: _AttachmentImage(
-                  bytes: bytes,
-                  cacheWidth: (_thumbnailWidth * ratio).round(),
-                  semanticLabel: attachment.filename,
-                  errorBuilder: (_, _, _) =>
-                      _fileChip(attachment, customer: customer, padded: false),
-                  frameBuilder: (_, child, frame, synchronous) =>
-                      synchronous || frame != null ? child : placeholder(),
-                ),
+    const radius = BorderRadius.zero;
+    return FutureBuilder<Uint8List?>(
+      future: _thumbnail(attachment),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (snapshot.connectionState == ConnectionState.done && bytes == null) {
+          return _fileChip(attachment, customer: false, padded: false);
+        }
+        // Same size while downloading and decoding, so the bubble keeps its
+        // place and stays tappable.
+        Widget placeholder() => Container(
+          key: ValueKey('attachment-loading-${attachment.id}'),
+          width: 240,
+          height: 160,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: radius,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.image_outlined,
+            color: scheme.onSurfaceVariant.withValues(alpha: .6),
+          ),
+        );
+        final Widget image;
+        if (bytes == null) {
+          image = placeholder();
+        } else {
+          image = ClipRRect(
+            key: ValueKey('attachment-image-${attachment.id}'),
+            borderRadius: radius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240, maxHeight: 336),
+              child: _AttachmentImage(
+                bytes: bytes,
+                width: 240,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                cacheWidth: (240 * ratio).round(),
+                semanticLabel: attachment.filename,
+                errorBuilder: (_, _, _) =>
+                    _fileChip(attachment, customer: false, padded: false),
+                frameBuilder: (_, child, frame, synchronous) =>
+                    synchronous || frame != null ? child : placeholder(),
               ),
-            );
-          }
-          return Semantics(
-            button: true,
-            label: _strings.format(ChatText.attachment, {
-              'name': attachment.filename,
-              'size': _strings.number(attachment.sizeBytes),
-            }),
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _preview(attachment, known: bytes),
-              child: image,
             ),
           );
-        },
-      ),
+        }
+        return Semantics(
+          button: true,
+          label: _strings.format(ChatText.attachment, {
+            'name': attachment.filename,
+            'size': _strings.number(attachment.sizeBytes),
+          }),
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _preview(attachment, known: bytes, message: message),
+            child: image,
+          ),
+        );
+      },
     );
   }
 
@@ -1789,7 +1955,8 @@ class _ChatScreenState extends State<ChatMessenger>
     if (_closed) return _ThreadNote(_text(ChatText.closedNotice));
     final busy = _saving || _creating || _attachmentSendId != null;
     final attach =
-        widget.attachmentPicker == null ||
+        (widget.attachmentPicker == null &&
+                widget.attachmentOptions?._hasSources != true) ||
             _config?.capabilities.attachments == false
         ? null
         : IconButton(
@@ -2128,7 +2295,23 @@ class _ChatScreenState extends State<ChatMessenger>
             body: body,
           ),
         );
-        if (!wide) return panel;
+        if (!wide) {
+          // The messenger has a custom header, so no AppBar restores the
+          // status bar contrast when the full-screen photo route closes.
+          final brightness = ThemeData.estimateBrightnessForColor(
+            _theme.scaffoldBackgroundColor,
+          );
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarBrightness: brightness,
+              statusBarIconBrightness: brightness == Brightness.dark
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+            child: panel,
+          );
+        }
         final onLeft = _config?.launcherOnLeft == true;
         final showToggle = widget.onClose != null && bounds.maxHeight >= 520;
         return SafeArea(
@@ -2520,7 +2703,25 @@ class _ChatScreenState extends State<ChatMessenger>
                         ),
                       ],
                       if (_helpAvailable) ...[
-                        _HomeSectionTitle(_text(ChatText.findAnswer)),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14, bottom: 6),
+                          child: _HelpHeading(
+                            controller: _help!,
+                            strings: _helpStrings,
+                            title: Semantics(
+                              header: true,
+                              child: Text(
+                                _helpStrings.text(ChatText.helpCenter),
+                                style: _theme.textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -.32,
+                                  height: 22 / 16,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         _homeHelp(),
                       ],
                       if (links.isNotEmpty) ...[
@@ -2544,7 +2745,7 @@ class _ChatScreenState extends State<ChatMessenger>
     );
   }
 
-  /// Home's "Find an answer": search into Help, three featured articles (or
+  /// Home Help Center: search into Help, three featured articles (or
   /// topics when none are featured) and "View all articles".
   Widget _homeHelp() {
     final help = _help!;
@@ -2857,115 +3058,137 @@ class _ChatScreenState extends State<ChatMessenger>
       }
       return false;
     },
-    child: SizedBox(
-      key: _readViewport,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ListView.builder(
-          shrinkWrap: _messages.length < 12,
-          key: ValueKey('message-history-$_selected'),
-          reverse: true,
-          padding: const EdgeInsets.only(top: 12, bottom: 8),
-          itemCount: _messages.length + 2,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Column(
-                children: [
-                  if (_openConversation case final chat?
-                      when chat.ratingAvailable || chat.rating != null)
-                    _RatingView(
-                      key: ValueKey('rating-${chat.id}'),
-                      chat: chat,
-                      client: widget.client,
-                      strings: _strings,
-                    ),
-                  if (_contactEligible &&
-                      _openConversation?.ratingAvailable != true)
-                    _ContactPrompt(
-                      key: ValueKey('contact-$_epoch-$_selected'),
-                      client: widget.client,
-                      conversationId: _selected!,
-                      strings: _strings,
-                    ),
-                  if (_awaitingReply)
-                    _ThreadNote(
-                      _text(
-                        _config?.openNow == false
-                            ? ChatText.closedReply
-                            : ChatText.awaitingReply,
-                      ),
-                      live: true,
-                    ),
-                ],
-              );
-            }
-            if (index == _messages.length + 1) {
-              return _pagination(messages: true);
-            }
-            final message = _messages[index - 1];
-            return SizedBox(
-              key: _readTiles.putIfAbsent(message.id, () => GlobalKey()),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (index == _messages.length ||
-                      !DateUtils.isSameDay(
-                        message.createdAt.toLocal(),
-                        _messages[index].createdAt.toLocal(),
-                      ))
-                    _ThreadNote(
-                      MaterialLocalizations.of(
-                        context,
-                      ).formatShortMonthDay(message.createdAt.toLocal()),
-                    ),
-                  if (_openConversation?.firstUnreadMessageId == message.id)
-                    _ThreadNote(_text(ChatText.unreadReplies)),
-                  if (message.sender == 'agent' &&
-                      (index == _messages.length ||
-                          _messages[index].sender != 'agent' ||
-                          _messages[index].agentName != message.agentName))
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        18,
-                        8,
-                        18,
-                        0,
-                      ),
-                      child: Row(
-                        children: [
-                          if (_config?.appearance.showAgentAvatars == true) ...[
-                            _BrandMark(
-                              name: message.agentName?.trim().isNotEmpty == true
-                                  ? message.agentName!
-                                  : _appName,
-                              logoUrl:
-                                  safeHttpsUrl(message.agentAvatarUrl) ??
-                                  _config?.appearance.logoUrl,
-                              size: 24,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final lift = (_pickerHeight - 88).clamp(
+          0.0,
+          max(0.0, box.maxHeight - 120),
+        );
+        return AnimatedPadding(
+          padding: EdgeInsets.only(bottom: lift.toDouble()),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: SizedBox(
+            key: _readViewport,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: ListView.builder(
+                shrinkWrap: _messages.length < 12,
+                key: ValueKey('message-history-$_selected'),
+                reverse: true,
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                itemCount: _messages.length + 2,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      children: [
+                        if (_openConversation case final chat?
+                            when chat.ratingAvailable || chat.rating != null)
+                          _RatingView(
+                            key: ValueKey('rating-${chat.id}'),
+                            chat: chat,
+                            client: widget.client,
+                            strings: _strings,
+                          ),
+                        if (_contactEligible &&
+                            _openConversation?.ratingAvailable != true)
+                          _ContactPrompt(
+                            key: ValueKey('contact-$_epoch-$_selected'),
+                            client: widget.client,
+                            conversationId: _selected!,
+                            strings: _strings,
+                          ),
+                        if (_awaitingReply)
+                          _ThreadNote(
+                            _text(
+                              _config?.openNow == false
+                                  ? ChatText.closedReply
+                                  : ChatText.awaitingReply,
                             ),
-                            const SizedBox(width: 6),
-                          ],
-                          Expanded(
-                            child: Text(
-                              [
-                                if (message.agentName?.trim().isNotEmpty ==
-                                    true)
-                                  message.agentName!,
-                                _appName,
-                              ].join(', '),
-                              style: _theme.textTheme.bodySmall,
+                            live: true,
+                          ),
+                      ],
+                    );
+                  }
+                  if (index == _messages.length + 1) {
+                    return _pagination(messages: true);
+                  }
+                  final message = _messages[index - 1];
+                  return SizedBox(
+                    key: _readTiles.putIfAbsent(message.id, () => GlobalKey()),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (index == _messages.length ||
+                            !DateUtils.isSameDay(
+                              message.createdAt.toLocal(),
+                              _messages[index].createdAt.toLocal(),
+                            ))
+                          _ThreadNote(
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatShortMonthDay(message.createdAt.toLocal()),
+                          ),
+                        if (_openConversation?.firstUnreadMessageId ==
+                            message.id)
+                          _ThreadNote(_text(ChatText.unreadReplies)),
+                        if (message.sender == 'agent' &&
+                            (index == _messages.length ||
+                                _messages[index].sender != 'agent' ||
+                                _messages[index].agentName !=
+                                    message.agentName))
+                          Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              18,
+                              8,
+                              18,
+                              0,
+                            ),
+                            child: Row(
+                              children: [
+                                if (_config?.appearance.showAgentAvatars ==
+                                    true) ...[
+                                  _BrandMark(
+                                    name:
+                                        message.agentName?.trim().isNotEmpty ==
+                                            true
+                                        ? message.agentName!
+                                        : _appName,
+                                    logoUrl:
+                                        safeHttpsUrl(message.agentAvatarUrl) ??
+                                        _config?.appearance.logoUrl,
+                                    size: 24,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    [
+                                      if (message.agentName
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true)
+                                        message.agentName!,
+                                      _appName,
+                                    ].join(', '),
+                                    style: _theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        _messageTile(message),
+                      ],
                     ),
-                  _messageTile(message),
-                ],
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     ),
   );
 
@@ -2983,9 +3206,16 @@ class _ChatScreenState extends State<ChatMessenger>
     if (_uploads.isNotEmpty)
       ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 156),
-        child: ListView(
-          shrinkWrap: true,
-          children: _uploads.map(_uploadTile).toList(),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: _uploads.map(_uploadTile).toList(),
+            ),
+          ),
         ),
       ),
     if (_selected != null && widget.client.typingAgents(_selected!).isNotEmpty)
@@ -3028,15 +3258,18 @@ class _AttachmentImage extends StatefulWidget {
     required this.cacheWidth,
     required this.errorBuilder,
     this.width,
-    this.height,
     this.semanticLabel,
     this.frameBuilder,
+    this.fit,
+    this.alignment = Alignment.center,
   });
   final String? semanticLabel;
   final ImageFrameBuilder? frameBuilder;
+  final BoxFit? fit;
+  final Alignment alignment;
   final Uint8List bytes;
   final int cacheWidth;
-  final double? width, height;
+  final double? width;
   final ImageErrorWidgetBuilder errorBuilder;
   @override
   State<_AttachmentImage> createState() => _AttachmentImageState();
@@ -3076,10 +3309,11 @@ class _AttachmentImageState extends State<_AttachmentImage> {
   @override
   Widget build(BuildContext context) => Image(
     image: _provider,
+    fit: widget.fit,
+    alignment: widget.alignment,
     semanticLabel: widget.semanticLabel,
     excludeFromSemantics: widget.semanticLabel == null,
     width: widget.width,
-    height: widget.height,
     errorBuilder: widget.errorBuilder,
     frameBuilder: widget.frameBuilder,
   );

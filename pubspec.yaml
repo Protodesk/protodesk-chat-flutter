@@ -10,26 +10,26 @@ topics:
   - live-chat
   - support-widget
 screenshots:
-  - description: Messenger Home with suggested Help articles
-    path: screenshots/home.png
-  - description: Video and voice design preview. The host app handles playback.
-    path: screenshots/video-and-voice.png
-  - description: An agent shares a product photo and helps a customer choose a size
+  - description: Home with article language options and suggested guides
+    path: screenshots/languages.png
+  - description: Active and previous support conversations
+    path: screenshots/messages.png
+  - description: Select a screenshot and PDF together from recent files
+    path: screenshots/picker.png
+  - description: Screenshot and receipt shared in a conversation
     path: screenshots/attachments.png
-  - description: Help Center search and topic collections
+  - description: Full-screen image viewer with pinch to zoom
+    path: screenshots/viewer.png
+  - description: Help Center search and five collections
     path: screenshots/help.png
-  - description: Five articles in the Orders and delivery collection
-    path: screenshots/collection.png
-  - description: Order tracking guide with numbered steps and related articles
+  - description: Subscription troubleshooting guide and related articles
     path: screenshots/article.png
   - description: Rating a resolved conversation with an optional comment
     path: screenshots/rating.png
-  - description: A message queued while the customer is offline
-    path: screenshots/offline.png
 platforms:
   android:
   ios:
-version: 0.1.10
+version: 0.1.11
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.38.1'

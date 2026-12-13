@@ -31,6 +31,7 @@ extension ChatPresentation on ProtodeskChatClient {
     ThemeData? theme,
     ChatLocalizations? localizations,
     ChatAttachmentPicker? attachmentPicker,
+    ChatAttachmentOptions? attachmentOptions,
     Future<void> Function(ChatAttachment, Uint8List)? onOpenAttachment,
     bool automaticReadReporting = true,
     ChatMessengerSection? initialSection,
@@ -88,6 +89,7 @@ extension ChatPresentation on ProtodeskChatClient {
         theme: theme,
         localizations: localizations,
         attachmentPicker: attachmentPicker,
+        attachmentOptions: attachmentOptions,
         onOpenAttachment: onOpenAttachment,
         automaticReadReporting: automaticReadReporting,
         initialSection: initialSection,
@@ -107,6 +109,7 @@ extension ChatPresentation on ProtodeskChatClient {
     ChatLocalizations? localizations,
     Future<void> Function(Uri url)? onOpenLink,
     ChatAttachmentPicker? attachmentPicker,
+    ChatAttachmentOptions? attachmentOptions,
   }) => openChat(
     context,
     useRootNavigator: useRootNavigator,
@@ -115,6 +118,7 @@ extension ChatPresentation on ProtodeskChatClient {
     localizations: localizations,
     onOpenLink: onOpenLink,
     attachmentPicker: attachmentPicker,
+    attachmentOptions: attachmentOptions,
     initialSection: ChatMessengerSection.help,
   );
 
@@ -129,6 +133,7 @@ extension ChatPresentation on ProtodeskChatClient {
     ChatLocalizations? localizations,
     Future<void> Function(Uri url)? onOpenLink,
     ChatAttachmentPicker? attachmentPicker,
+    ChatAttachmentOptions? attachmentOptions,
   }) {
     if (articleId.isEmpty || articleId.length > 128) {
       throw const ProtodeskChatException('chat.help_request_invalid');
@@ -141,6 +146,7 @@ extension ChatPresentation on ProtodeskChatClient {
       localizations: localizations,
       onOpenLink: onOpenLink,
       attachmentPicker: attachmentPicker,
+      attachmentOptions: attachmentOptions,
       initialHelpArticleId: articleId,
     );
   }

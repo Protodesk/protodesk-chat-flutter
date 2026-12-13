@@ -534,6 +534,35 @@ previews; other types show filename/size cards. Supply `onOpenAttachment` to han
 bounded, downloaded bytes to your host PDF/audio/video/text viewer. The host owns
 that viewer's lifecycle and must close/purge it on account changes.
 
+To show the attachment sheet, add camera or photo callbacks, or provide recent
+files that the signed-in user can already access. Each callback returns one
+bounded source or null. Recent files can be selected together. Only the selected
+files enter the transfer queue after confirmation.
+
+```dart
+await client.openChat(
+  context,
+  attachmentPicker: browseFiles,
+  attachmentOptions: ChatAttachmentOptions(
+    camera: takePhoto,
+    photos: choosePhoto,
+    recentFiles: recentFiles,
+    onSaveImage: saveImage,
+  ),
+);
+```
+
+Omit unsupported actions. With only `attachmentPicker`, the paperclip opens
+the native picker directly. The SDK never searches the device for recent files.
+Keep the list small and clear it on account changes. The host manages native
+permissions and temporary files. The [example adapters](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/example/lib/attachment_picker.dart)
+use `image_picker` and `file_selector`. On iOS, add usage descriptions for the
+camera and photo library if you enable them.
+
+The full-screen image viewer supports pinch to zoom. Save appears only when
+`onSaveImage` is provided. This callback receives the attachment and downloaded
+bytes. Return when saving finishes or throw on failure.
+
 Headless usage, after `connect()` reaches `ChatConnectionState.connected`:
 
 ```dart

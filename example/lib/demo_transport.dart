@@ -12,8 +12,20 @@ final _origin = Uri.parse('https://demo.invalid');
 typedef _Json = Map<String, dynamic>;
 
 Future<ProtodeskChatClient> createDemoClient() async {
-  final photo = await rootBundle.load('assets/green-sneakers.jpg');
-  final transport = DemoTransport(Uint8List.sublistView(photo));
+  final photo = await rootBundle.load('assets/store.png');
+  final receipt = await rootBundle.load('assets/receipt.pdf');
+  final transport = DemoTransport([
+    ChatAttachmentSource(
+      filename: 'Store screenshot.png',
+      contentType: 'image/png',
+      bytes: Uint8List.sublistView(photo),
+    ),
+    ChatAttachmentSource(
+      filename: 'Receipt-Dec-13.pdf',
+      contentType: 'application/pdf',
+      bytes: Uint8List.sublistView(receipt),
+    ),
+  ]);
   return initializeChat(
     ChatClientOptions(
       publicChatAppId: _appId,
@@ -27,39 +39,35 @@ Future<ProtodeskChatClient> createDemoClient() async {
 
 /// All requests, file transfers and realtime events stay in this process.
 class DemoTransport implements ChatTransport, ChatAttachmentTransport {
-  DemoTransport(Uint8List photo) {
-    _files['sneakers'] = photo;
-    _metadata['sneakers'] = {
-      'filename': 'Forest-green.jpg',
-      'contentType': 'image/jpeg',
-    };
+  final List<ChatAttachmentSource> samples;
+  DemoTransport(this.samples) {
     for (final (id, subject, question, answer, days) in [
       (
-        'gift',
-        'Gift card balance',
-        'Can I split my payment?',
-        'Yes, apply your gift card first and pay the rest by card.',
+        'sync',
+        'Sync receipt history',
+        'Can I see receipts on my other phone?',
+        'Your receipts sync automatically to your account.',
         14,
       ),
       (
-        'address',
-        'Change delivery address',
-        'Could you update my address?',
-        'All set. Your order will go to the new address.',
+        'bluetooth',
+        'Bluetooth pairing',
+        'Why is my printer offline?',
+        'Keep your RPP02N printer powered on nearby.',
         10,
       ),
       (
-        'care',
-        'Cleaning canvas shoes',
-        'Can I wash canvas sneakers?',
-        'Use a soft brush and mild soap, then air dry.',
+        'logo',
+        'Add a store logo',
+        'How can I put a logo on receipts?',
+        'Upload a logo image under Store profile.',
         7,
       ),
       (
-        'refund',
-        'Refund for order #2185',
-        'Has my return arrived?',
-        'Your refund is on its way to your original card.',
+        'width',
+        'Printer paper width',
+        'Can I use a wider roll?',
+        'Choose 58 mm or 80 mm under Printer.',
         5,
       ),
     ]) {
@@ -68,61 +76,9 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
       _addMessage(id, answer, agent: true);
       _chats[id]!.addAll({'status': 'resolved', 'ratingAvailable': true});
     }
-    _addChat('returns', 'Exchanging a pair', 3);
-    _addMessage('returns', 'Can I exchange my sneakers for a size 9?');
-    _addMessage(
-      'returns',
-      'Yes! I’ve reserved a size 9 and emailed your return label.',
-      agent: true,
-    );
-    _addMessage('returns', 'Got it. Thank you!');
-    _chats['returns']!.addAll({'status': 'resolved', 'ratingAvailable': true});
-    _addChat('fit', 'Finding the right size', 2);
-    _addMessage('fit', 'I’m between two sizes. Which one should I get?');
-    _addMessage(
-      'fit',
-      'What’s your usual size and which style are you looking at?',
-      agent: true,
-    );
-    _addChat('photo', 'Forest green sneakers', 1);
-    _addMessage('photo', 'Hi! Do the canvas lows come in a darker green?');
-    _addMessage(
-      'photo',
-      'Yes! We just got a new color in this week.',
-      agent: true,
-    );
-    _addMessage(
-      'photo',
-      'Here’s **Forest Green** in natural light.',
-      agent: true,
-      files: [_file('sneakers')],
-    );
-    _addMessage('photo', 'Love these! Do you have a size 9?');
-    _addMessage(
-      'photo',
-      'We do. Choose **Forest Green** and **US 9** on the product page.',
-      agent: true,
-    );
-    _chats['photo']!['unreadCount'] = 1;
-    _addChat('order', 'Where is my order?', 0);
-    _addMessage('order', 'I placed an order on Monday.');
-    _addMessage(
-      'order',
-      'I can check that for you. Could you send me the order number?',
-      agent: true,
-    );
-    _addMessage('order', 'It’s #2291. Have my sneakers shipped yet?');
-    _addMessage(
-      'order',
-      'Thanks, Sam! Your pair shipped yesterday afternoon.',
-      agent: true,
-    );
-    _addMessage(
-      'order',
-      'It should arrive on Friday. You can track it under **Orders**.',
-      agent: true,
-    );
-    _chats['order']!['unreadCount'] = 2;
+    _addChat('plan', 'Unlimited plan sync', 0);
+    _addMessage('plan', 'Can I use two devices?');
+    _addMessage('plan', 'Yes, sign in with the same email.', agent: true);
   }
   final _chats = <String, _Json>{};
   final _history = <String, List<_Json>>{};
@@ -186,13 +142,24 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
     return message;
   }
 
-  void _reply(String id) {
+  void _reply(String id, List<dynamic> files) {
+    final types = files.map(
+      (file) => _metadata[file]?['contentType'] as String?,
+    );
+    final resolved =
+        id == 'plan' &&
+        types.contains('application/pdf') &&
+        types.any((type) => type?.startsWith('image/') == true);
     late final Timer timer;
-    timer = Timer(const Duration(seconds: 1), () {
+    timer = Timer(Duration(seconds: resolved ? 4 : 1), () {
       _pending.remove(timer);
       final reply = _addMessage(
         id,
-        'Thanks for your message! Is there anything else I can help with?',
+        resolved
+            ? 'All synced! Unlimited is active.'
+            : id == 'plan'
+            ? 'Could you send your Store screenshot and receipt PDF?'
+            : 'Thanks for your message! Is there anything else I can help with?',
         agent: true,
       );
       _socket?.emit({
@@ -204,6 +171,20 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
           'data': {'schemaVersion': 1, 'message': reply},
         },
       });
+      if (resolved) {
+        final chat = _chats[id]!
+          ..addAll({'status': 'resolved', 'ratingAvailable': true});
+        final cursor = 'resolved_${++_sequence}';
+        _socket?.emit({
+          'type': 'realtime.event',
+          'cursor': cursor,
+          'event': {
+            'id': cursor,
+            'type': 'conversation.resolved',
+            'data': {'schemaVersion': 1, 'conversation': chat},
+          },
+        });
+      }
     });
     _pending.add(timer);
   }
@@ -266,7 +247,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
           'identity': {'kind': 'anonymous', 'locale': 'en'},
           'configuration': {
             'publicChatAppId': _appId,
-            'name': 'Acme',
+            'name': 'Proto Print',
             'appearance': {'primaryColor': '#00A5D1'},
             'preChatForm': {'enabled': false, 'fields': []},
             'helpCenter': {
@@ -327,7 +308,7 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
           clientId: clientId,
           files: [for (final file in body['attachmentIds'] ?? []) _file(file)],
         );
-        _reply(id);
+        _reply(id, body['attachmentIds'] ?? const []);
         return ChatResponse(201, message);
       case 'rating':
         final score = _chats[id]!['rating'] ??= body!['rating'];
@@ -355,6 +336,12 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
     void Function(int) onProgress,
   ) async {
     cancel.check();
+    // Make progress visible even though the demo never contacts a server.
+    for (var i = 1; i < 6; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      cancel.check();
+      onProgress(bytes.length * i ~/ 6);
+    }
     _files[url.pathSegments.last] = Uint8List.fromList(bytes);
     onProgress(bytes.length);
   }
@@ -381,6 +368,8 @@ class DemoTransport implements ChatTransport, ChatAttachmentTransport {
 
 class _DemoSocket implements ChatSocket {
   final _frames = StreamController<Object?>();
+  Timer? _heartbeat;
+
   @override
   Stream<Object?> get frames => _frames.stream;
   @override
@@ -395,11 +384,17 @@ class _DemoSocket implements ChatSocket {
   void send(String frame) {
     if (jsonDecode(frame)['type'] == 'realtime.resume') {
       emit({'type': 'realtime.ready', 'cursor': 'demo'});
+      // Match the server's keepalive so quiet chats don't hit the SDK's
+      // 75-second receive timeout during a walkthrough.
+      _heartbeat ??= Timer.periodic(const Duration(seconds: 30), (_) {
+        emit({'type': 'realtime.heartbeat'});
+      });
     }
   }
 
   @override
   Future<void> close() async {
+    _heartbeat?.cancel();
     unawaited(_frames.close());
   }
 }

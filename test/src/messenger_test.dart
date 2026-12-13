@@ -132,7 +132,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Your order has shipped.'));
       await tester.pumpAndSettle();
+      expect(find.text('Submit rating'), findsNothing);
+      expect(find.text('Excellent'), findsOneWidget);
       await tester.tap(find.byTooltip('5/5'));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'Comment (optional)'),
         'Thank you',

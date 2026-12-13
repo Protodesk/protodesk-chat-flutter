@@ -129,6 +129,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
         // outside the app.
         onOpenLink: (url) =>
             launchUrl(url, mode: LaunchMode.externalApplication),
+        attachmentOptions: _storageOrigin.text.trim().isEmpty
+            ? null
+            : const ChatAttachmentOptions(
+                camera: takePhoto,
+                photos: choosePhoto,
+              ),
         attachmentPicker: _storageOrigin.text.trim().isEmpty
             ? null
             : pickChatAttachment,
