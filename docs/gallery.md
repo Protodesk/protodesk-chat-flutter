@@ -1,6 +1,6 @@
 # Flutter messenger gallery
 
-The following screenshots use English sample data from the Flutter demo. [Watch the 32-second walkthrough](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@3b48d27eff2131faee1e2c7750367c93bfe5205e/docs/images/showcase.mp4) or [run the demo](../example/README.md#local-demo) to try each flow.
+The following screenshots use English sample data from the Flutter demo. [Watch the 34-second walkthrough (MP4)](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@5b7e739cfec43cabb88255b143319210aaf8f711/docs/images/showcase.mp4) or [run the demo](../example/README.md#local-demo) to try each flow.
 
 ## Find a conversation
 
