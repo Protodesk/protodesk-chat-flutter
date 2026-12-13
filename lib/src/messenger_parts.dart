@@ -1456,7 +1456,7 @@ class _InboxRow extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(bottom: active ? 8 : 0),
         child: Material(
-          color: active ? colors.primaryContainer : colors.surface,
+          color: colors.surface,
           shape: active
               ? RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -1481,12 +1481,8 @@ class _InboxRow extends StatelessWidget {
                   : Row(
                       children: [
                         if (active) ...[
-                          Container(
+                          Padding(
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: colors.primary.withValues(alpha: .10),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
                             child: IconTheme(
                               data: IconThemeData(
                                 color: colors.onPrimaryContainer,
