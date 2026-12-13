@@ -8,9 +8,9 @@
 
 Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-![Protodesk Chat for Flutter showing a support conversation, two attachments, image preview and rating](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/5b7e739cfec43cabb88255b143319210aaf8f711/docs/images/showcase.webp)
+![Protodesk Chat for Flutter showing a support conversation, two attachments, image preview and rating](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/18f57dfe1140cf30cc7183a7f955855817dc4a30/docs/images/showcase.webp)
 
-[Watch the 34-second walkthrough (MP4)](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@5b7e739cfec43cabb88255b143319210aaf8f711/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
+[Watch the 41-second walkthrough (1080p MP4)](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@18f57dfe1140cf30cc7183a7f955855817dc4a30/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
 ## What customers can do
 
