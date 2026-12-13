@@ -10,7 +10,7 @@ Customers can ask a question, look up an answer and return to a conversation ins
 
 ![Protodesk Chat for Flutter showing a support conversation, two attachments, image preview and rating](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.webp?v=011)
 
-[Watch the 51-second walkthrough](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4?v=011) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
+[Watch the 51-second walkthrough](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@4028629ce7bdf98309839053d4887e01fb851b18/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
 ## What customers can do
 
