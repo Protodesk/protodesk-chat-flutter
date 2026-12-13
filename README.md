@@ -8,7 +8,7 @@
 
 Customers can ask a question, look up an answer and return to a conversation inside your Flutter app. Your team replies from the same Protodesk inbox as website chat.
 
-[![Protodesk Chat for Flutter demo showing photo replies, Help Center articles and conversation ratings](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.webp)](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4)
+![Protodesk Chat for Flutter demo showing photo replies, Help Center articles and conversation ratings](https://raw.githubusercontent.com/Protodesk/protodesk-chat-flutter/main/docs/images/showcase.webp)
 
 [Watch the 21-second video](https://cdn.jsdelivr.net/gh/Protodesk/protodesk-chat-flutter@main/docs/images/showcase.mp4) · [Run the demo](#try-the-demo) · [Install](#add-chat-to-your-app) · [Integration recipes](https://github.com/Protodesk/protodesk-chat-flutter/blob/main/docs/recipes.md) · [API reference](https://pub.dev/documentation/protodesk_chat/latest/)
 
